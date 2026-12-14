@@ -1,27 +1,26 @@
--- BATTLE FITNESS — MySQL Database Schema
+-- BATTLE FITNESS — PostgreSQL Initial Schema (All 15 Tables)
 -- Location: Kilvelur, Tamil Nadu, India
-
-CREATE DATABASE IF NOT EXISTS battle_fitness CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE battle_fitness;
+-- Safe to run repeatedly (idempotent IF NOT EXISTS).
 
 -- 1. admin_users
 CREATE TABLE IF NOT EXISTS admin_users (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     full_name VARCHAR(100) NOT NULL,
     username VARCHAR(50) UNIQUE NOT NULL,
     hashed_password VARCHAR(255) NOT NULL,
     role VARCHAR(50) NOT NULL,
     access_level VARCHAR(50) DEFAULT 'Full Access',
-    is_active TINYINT(1) DEFAULT 1,
-    must_change_password TINYINT(1) DEFAULT 0,
-    last_login DATETIME NULL,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    is_active BOOLEAN DEFAULT TRUE,
+    must_change_password BOOLEAN DEFAULT FALSE,
+    last_login TIMESTAMP NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_admin_users_username ON admin_users(username);
 
 -- 2. coaches
 CREATE TABLE IF NOT EXISTS coaches (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     coach_id VARCHAR(30) UNIQUE NOT NULL,
     full_name VARCHAR(100) NOT NULL,
     username VARCHAR(50) UNIQUE NOT NULL,
@@ -29,41 +28,42 @@ CREATE TABLE IF NOT EXISTS coaches (
     mobile VARCHAR(20),
     email VARCHAR(100),
     specialization VARCHAR(100),
-    is_active TINYINT(1) DEFAULT 1,
-    is_blocked TINYINT(1) DEFAULT 0,
-    must_change_password TINYINT(1) DEFAULT 1,
-    token_version INT DEFAULT 1,
-    last_login DATETIME NULL,
+    is_active BOOLEAN DEFAULT TRUE,
+    is_blocked BOOLEAN DEFAULT FALSE,
+    must_change_password BOOLEAN DEFAULT TRUE,
+    token_version INTEGER DEFAULT 1,
+    last_login TIMESTAMP NULL,
     created_by VARCHAR(50) NOT NULL,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_coaches_username ON coaches(username);
+CREATE INDEX IF NOT EXISTS idx_coaches_coach_id ON coaches(coach_id);
 
 -- 3. user_permissions
 CREATE TABLE IF NOT EXISTS user_permissions (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    coach_id INT NOT NULL,
+    id SERIAL PRIMARY KEY,
+    coach_id INTEGER NOT NULL REFERENCES coaches(id) ON DELETE CASCADE,
     permission_key VARCHAR(50) NOT NULL,
-    is_allowed TINYINT(1) DEFAULT 1,
-    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT fk_perm_coach FOREIGN KEY (coach_id) REFERENCES coaches(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    is_allowed BOOLEAN DEFAULT TRUE,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
 
 -- 4. membership_plans
 CREATE TABLE IF NOT EXISTS membership_plans (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     name VARCHAR(100) UNIQUE NOT NULL,
-    duration_months INT NOT NULL,
-    duration_days INT NOT NULL,
-    fee DOUBLE NOT NULL,
+    duration_months INTEGER NOT NULL,
+    duration_days INTEGER NOT NULL,
+    fee DOUBLE PRECISION NOT NULL,
     description TEXT,
-    is_active TINYINT(1) DEFAULT 1,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
 
 -- 5. members
 CREATE TABLE IF NOT EXISTS members (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     member_id VARCHAR(30) UNIQUE NOT NULL,
     full_name VARCHAR(150) NOT NULL,
     mobile_number VARCHAR(20) UNIQUE NOT NULL,
@@ -71,100 +71,111 @@ CREATE TABLE IF NOT EXISTS members (
     email VARCHAR(120),
     registration_date DATE NOT NULL,
     notes TEXT,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_members_member_id ON members(member_id);
+CREATE INDEX IF NOT EXISTS idx_members_mobile ON members(mobile_number);
 
 -- 6. memberships
 CREATE TABLE IF NOT EXISTS memberships (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    member_id INT NOT NULL,
-    plan_id INT NULL,
+    id SERIAL PRIMARY KEY,
+    member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+    plan_id INTEGER NULL REFERENCES membership_plans(id) ON DELETE SET NULL,
     plan_name VARCHAR(100) NOT NULL,
     start_date DATE NOT NULL,
-    duration_months INT NOT NULL,
-    duration_days INT NOT NULL,
+    duration_months INTEGER NOT NULL,
+    duration_days INTEGER NOT NULL,
     expiry_date DATE NOT NULL,
-    membership_fee DOUBLE NOT NULL,
-    discount DOUBLE DEFAULT 0.0,
-    final_amount DOUBLE NOT NULL,
+    membership_fee DOUBLE PRECISION NOT NULL,
+    discount DOUBLE PRECISION DEFAULT 0.0,
+    final_amount DOUBLE PRECISION NOT NULL,
     status VARCHAR(30) DEFAULT 'Active',
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_mem_member FOREIGN KEY (member_id) REFERENCES members(id) ON DELETE CASCADE,
-    CONSTRAINT fk_mem_plan FOREIGN KEY (plan_id) REFERENCES membership_plans(id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
 
 -- 7. invoice_sequences
 CREATE TABLE IF NOT EXISTS invoice_sequences (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     prefix VARCHAR(30) NOT NULL DEFAULT 'BFG-INV-',
     financial_year VARCHAR(20) NULL,
-    starting_number INT NOT NULL DEFAULT 1,
-    current_number INT NOT NULL DEFAULT 0,
-    digits INT NOT NULL DEFAULT 4,
+    starting_number INTEGER NOT NULL DEFAULT 1,
+    current_number INTEGER NOT NULL DEFAULT 0,
+    digits INTEGER NOT NULL DEFAULT 4,
     updated_by VARCHAR(50) NOT NULL,
-    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
 
 -- 8. invoices
 CREATE TABLE IF NOT EXISTS invoices (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     invoice_number VARCHAR(50) UNIQUE NOT NULL,
     invoice_date DATE NOT NULL,
-    member_id INT NULL,
+    member_id INTEGER NULL REFERENCES members(id) ON DELETE SET NULL,
     customer_name VARCHAR(150) NOT NULL,
     contact_number VARCHAR(20) NOT NULL,
     membership_plan VARCHAR(100),
     membership_start_date DATE NULL,
     membership_expiry_date DATE NULL,
     description TEXT,
-    subtotal DOUBLE NOT NULL,
-    discount DOUBLE DEFAULT 0.0,
-    tax_amount DOUBLE DEFAULT 0.0,
-    total_payable DOUBLE NOT NULL,
-    amount_received DOUBLE DEFAULT 0.0,
-    outstanding_balance DOUBLE NOT NULL,
+    subtotal DOUBLE PRECISION NOT NULL,
+    discount DOUBLE PRECISION DEFAULT 0.0,
+    tax_amount DOUBLE PRECISION DEFAULT 0.0,
+    total_payable DOUBLE PRECISION NOT NULL,
+    amount_received DOUBLE PRECISION DEFAULT 0.0,
+    outstanding_balance DOUBLE PRECISION NOT NULL,
     payment_status VARCHAR(30) DEFAULT 'Unpaid',
     payment_method VARCHAR(50) DEFAULT 'Cash',
     ocr_source_file VARCHAR(255) NULL,
-    is_finalized TINYINT(1) DEFAULT 1,
+    is_finalized BOOLEAN DEFAULT TRUE,
     created_by VARCHAR(50) NOT NULL,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT fk_inv_member FOREIGN KEY (member_id) REFERENCES members(id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_invoices_number ON invoices(invoice_number);
 
 -- 9. invoice_items
 CREATE TABLE IF NOT EXISTS invoice_items (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    invoice_id INT NOT NULL,
+    id SERIAL PRIMARY KEY,
+    invoice_id INTEGER NOT NULL REFERENCES invoices(id) ON DELETE CASCADE,
     description VARCHAR(255) NOT NULL,
-    quantity INT DEFAULT 1,
-    unit_price DOUBLE NOT NULL,
-    total_price DOUBLE NOT NULL,
-    CONSTRAINT fk_item_inv FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    quantity INTEGER DEFAULT 1,
+    unit_price DOUBLE PRECISION NOT NULL,
+    total_price DOUBLE PRECISION NOT NULL
+);
 
 -- 10. payments
 CREATE TABLE IF NOT EXISTS payments (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     payment_number VARCHAR(50) UNIQUE NOT NULL,
-    invoice_id INT NOT NULL,
-    member_id INT NULL,
-    amount DOUBLE NOT NULL,
+    invoice_id INTEGER NOT NULL REFERENCES invoices(id) ON DELETE CASCADE,
+    member_id INTEGER NULL REFERENCES members(id) ON DELETE SET NULL,
+    amount DOUBLE PRECISION NOT NULL,
     payment_date DATE NOT NULL,
     payment_method VARCHAR(50) DEFAULT 'Cash',
     reference_id VARCHAR(100) NULL,
     notes TEXT,
     recorded_by VARCHAR(50) NOT NULL,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_pay_inv FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE CASCADE,
-    CONSTRAINT fk_pay_member FOREIGN KEY (member_id) REFERENCES members(id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
 
--- 11. audit_logs
+-- 11. ai_agent_logs
+CREATE TABLE IF NOT EXISTS ai_agent_logs (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NULL,
+    username VARCHAR(50) NULL,
+    user_query TEXT NOT NULL,
+    detected_intent VARCHAR(100) NULL,
+    parameters_json TEXT NULL,
+    action_taken VARCHAR(100) NULL,
+    status VARCHAR(50) DEFAULT 'SUCCESS',
+    execution_result_json TEXT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 12. audit_logs
 CREATE TABLE IF NOT EXISTS audit_logs (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     actor_username VARCHAR(50) NOT NULL,
     actor_role VARCHAR(50) NOT NULL,
     action VARCHAR(100) NOT NULL,
@@ -172,38 +183,37 @@ CREATE TABLE IF NOT EXISTS audit_logs (
     target_id VARCHAR(50) NULL,
     details TEXT,
     ip_address VARCHAR(50) NULL,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
 
--- 12. app_settings
+-- 13. app_settings
 CREATE TABLE IF NOT EXISTS app_settings (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     setting_key VARCHAR(100) UNIQUE NOT NULL,
     setting_value TEXT,
     updated_by VARCHAR(50),
-    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
 
--- 13. background_images
+-- 14. background_images
 CREATE TABLE IF NOT EXISTS background_images (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     image_type VARCHAR(30) UNIQUE NOT NULL,
     image_url TEXT NOT NULL,
     position VARCHAR(50) DEFAULT 'center',
-    overlay_opacity DOUBLE DEFAULT 0.7,
+    overlay_opacity DOUBLE PRECISION DEFAULT 0.7,
     updated_by VARCHAR(50),
-    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
 
--- 14. whatsapp_logs
+-- 15. whatsapp_logs
 CREATE TABLE IF NOT EXISTS whatsapp_logs (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    invoice_id INT NULL,
+    id SERIAL PRIMARY KEY,
+    invoice_id INTEGER NULL REFERENCES invoices(id) ON DELETE SET NULL,
     recipient_phone VARCHAR(20) NOT NULL,
     message_text TEXT,
     provider_status VARCHAR(50),
     provider_response TEXT,
     sent_by VARCHAR(50),
-    sent_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_wa_inv FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);

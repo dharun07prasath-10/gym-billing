@@ -174,6 +174,21 @@ class Payment(Base):
     invoice = relationship("Invoice", back_populates="payments")
     member = relationship("Member", back_populates="payments")
 
+# 10. ai_agent_logs
+class AIAgentLog(Base):
+    __tablename__ = "ai_agent_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, nullable=True)
+    username = Column(String(50), nullable=True)
+    user_query = Column(Text, nullable=False)
+    detected_intent = Column(String(100), nullable=True)
+    parameters_json = Column(Text, nullable=True)
+    action_taken = Column(String(100), nullable=True)
+    status = Column(String(50), default="SUCCESS") # SUCCESS, CONFIRMATION_REQUIRED, FAILED
+    execution_result_json = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
 # 11. audit_logs
 class AuditLog(Base):
     __tablename__ = "audit_logs"

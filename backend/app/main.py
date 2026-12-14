@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import JSONResponse
 
-from backend.app.database.session import engine, Base, SessionLocal
+from backend.app.database.session import engine, Base, SessionLocal, check_db_connection
 from backend.app.models.models import AdminUser, MembershipPlan, InvoiceSequence, AppSetting
 from backend.app.auth.security import hash_password
 from backend.app.services.invoice_service import get_or_create_sequence
@@ -125,8 +125,10 @@ app.mount("/uploads", StaticFiles(directory=uploads_dir), name="uploads")
 # Health check route
 @app.get("/health")
 def health_check():
+    db_ok = check_db_connection()
     return {
-        "status": "healthy",
+        "status": "healthy" if db_ok else "degraded",
+        "database": "connected" if db_ok else "disconnected",
         "service": "BATTLE FITNESS API",
         "gym_location": "Kilvelur, Tamil Nadu, India",
         "version": "2.0.0"

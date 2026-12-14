@@ -1,37 +1,39 @@
 import os
-from urllib.parse import quote_plus
-from sqlalchemy import create_engine
+import logging
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import declarative_base, sessionmaker
 
-def _build_database_url() -> str:
-    url = os.getenv("DATABASE_URL")
-    if url:
-        # Normalize mysql:// to mysql+pymysql:// for SQLAlchemy PyMySQL driver
-        if url.startswith("mysql://"):
-            return url.replace("mysql://", "mysql+pymysql://", 1)
-        return url
+logger = logging.getLogger("battle_fitness.db")
 
-    mysql_host = os.getenv("MYSQL_HOST")
-    if mysql_host:
-        mysql_user = os.getenv("MYSQL_USER", "root")
-        mysql_password = quote_plus(os.getenv("MYSQL_PASSWORD", ""))
-        mysql_port = os.getenv("MYSQL_PORT", "3306")
-        mysql_db = os.getenv("MYSQL_DATABASE", "battle_fitness")
-        return f"mysql+pymysql://{mysql_user}:{mysql_password}@{mysql_host}:{mysql_port}/{mysql_db}?charset=utf8mb4"
+def _get_database_url() -> str:
+    url = os.getenv("DATABASE_URL", "").strip()
+    if not url:
+        return "sqlite:///./battle_fitness.db"
+    # Render, Heroku, Supabase, Neon may supply postgres:// or postgresql://
+    if url.startswith("postgres://"):
+        url = url.replace("postgres://", "postgresql+psycopg://", 1)
+    elif url.startswith("postgresql://") and not url.startswith("postgresql+"):
+        url = url.replace("postgresql://", "postgresql+psycopg://", 1)
+    return url
 
-    return "mysql+pymysql://root:@localhost:3306/battle_fitness?charset=utf8mb4"
-
-DATABASE_URL = _build_database_url()
+DATABASE_URL = _get_database_url()
 
 connect_args = {}
+engine_kwargs = {
+    "pool_pre_ping": True,
+}
+
 if DATABASE_URL.startswith("sqlite"):
     connect_args = {"check_same_thread": False}
+else:
+    engine_kwargs["pool_size"] = int(os.getenv("DB_POOL_SIZE", "5"))
+    engine_kwargs["max_overflow"] = int(os.getenv("DB_MAX_OVERFLOW", "10"))
+    engine_kwargs["pool_recycle"] = 1800
 
 engine = create_engine(
     DATABASE_URL,
     connect_args=connect_args,
-    pool_pre_ping=True,
-    pool_recycle=3600
+    **engine_kwargs
 )
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
@@ -45,3 +47,12 @@ def get_db():
     finally:
         db.close()
 
+def check_db_connection() -> bool:
+    """Safely verify database connectivity without exposing credentials."""
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        return True
+    except Exception as exc:
+        logger.error(f"Database connectivity check failed: {type(exc).__name__}")
+        return False
