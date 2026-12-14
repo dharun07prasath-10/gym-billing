@@ -1,0 +1,2373 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#dc2626">
+  <title>BATTLE FITNESS — Live Interactive Gym Management & Billing Demo</title>
+  <link rel="icon" type="image/svg+xml" href="frontend/public/favicon.svg">
+  <!-- Tailwind CSS & Lucide Icons -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body {
+      background-color: #0a0a0a;
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #121212;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #333333;
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #dc2626;
+    }
+
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+
+      #printable-invoice,
+      #printable-invoice * {
+        visibility: visible;
+      }
+
+      #printable-invoice {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        background: white !important;
+        color: black !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+    }
+
+    /* Mobile-Optimized Button Sizes & Suitable Layout */
+    @media (max-width: 640px) {
+      /* Decrease button sizes on mobile screens to currently suitable compact sizes */
+      button, .btn, .nav-btn {
+        font-size: 11px !important;
+        padding-top: 5px !important;
+        padding-bottom: 5px !important;
+        padding-left: 9px !important;
+        padding-right: 9px !important;
+        border-radius: 8px !important;
+      }
+      button svg, .btn svg {
+        width: 13px !important;
+        height: 13px !important;
+      }
+      .mobile-btn-sm {
+        font-size: 10.5px !important;
+        padding: 4px 8px !important;
+      }
+    }
+
+    /* Mobile Frame Simulator for Desktop */
+    body.mobile-simulator-active {
+      background: #000 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      padding: 16px 8px !important;
+    }
+    body.mobile-simulator-active header,
+    body.mobile-simulator-active main {
+      max-width: 410px !important;
+      width: 100% !important;
+      box-shadow: 0 0 40px rgba(220, 38, 38, 0.3) !important;
+      border-left: 2px solid #2e2e2e !important;
+      border-right: 2px solid #2e2e2e !important;
+    }
+    body.mobile-simulator-active #desktop-nav {
+      display: none !important;
+    }
+    body.mobile-simulator-active .md\\:hidden {
+      display: flex !important;
+    }
+    body.mobile-simulator-active button:not(#toggle-mobile-view-btn) {
+      font-size: 11px !important;
+      padding: 5px 9px !important;
+      border-radius: 8px !important;
+    }
+    body.mobile-simulator-active button svg {
+      width: 13px !important;
+      height: 13px !important;
+    }
+  </style>
+</head>
+
+<body class="bg-[#0a0a0a] text-white antialiased min-h-screen flex flex-col selection:bg-red-600 selection:text-white">
+
+  <!-- Dynamic Website Background Layer -->
+  <div id="website-bg-layer" class="fixed inset-0 pointer-events-none z-0 hidden bg-cover bg-center"></div>
+
+  <!-- App Header / Navigation -->
+  <header
+    class="sticky top-0 z-40 bg-[#0d0d0d]/95 backdrop-blur-md border-b border-[#222222] px-4 lg:px-8 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3 cursor-pointer" onclick="navigate('dashboard')">
+      <!-- Centralized Battle Logo -->
+      <div id="nav-logo" class="flex items-center gap-2.5">
+        <div
+          class="w-9 h-9 rounded-lg bg-gradient-to-br from-red-600 to-red-900 text-white font-black flex items-center justify-center text-sm shadow-md shadow-red-900/40 border border-red-500/30">
+          BF
+        </div>
+        <div class="flex flex-col leading-none">
+          <div class="flex items-center gap-1">
+            <span class="font-black text-white text-base tracking-tight">BATTLE</span>
+            <span class="font-black text-red-600 text-base tracking-tight">FITNESS</span>
+          </div>
+          <span class="text-[9px] tracking-widest font-semibold uppercase text-gray-400 mt-0.5">Kilvelur, Tamil
+            Nadu</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Desktop Navigation Links -->
+    <nav id="desktop-nav" class="hidden md:flex items-center gap-1.5 lg:gap-2">
+      <button onclick="navigate('dashboard')"
+        class="nav-btn px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 text-gray-300 hover:text-white hover:bg-white/5"
+        data-tab="dashboard">
+        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+        <span>Dashboard</span>
+      </button>
+      <button onclick="navigate('members')"
+        class="nav-btn px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 text-gray-300 hover:text-white hover:bg-white/5"
+        data-tab="members">
+        <i data-lucide="users" class="w-4 h-4"></i>
+        <span>Members</span>
+      </button>
+      <button onclick="navigate('billing')"
+        class="nav-btn px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 text-gray-300 hover:text-white hover:bg-white/5"
+        data-tab="billing">
+        <i data-lucide="credit-card" class="w-4 h-4"></i>
+        <span>Billing & Invoices</span>
+      </button>
+      <button onclick="navigate('memberships')"
+        class="nav-btn px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 text-gray-300 hover:text-white hover:bg-white/5"
+        data-tab="memberships">
+        <i data-lucide="calendar" class="w-4 h-4"></i>
+        <span>Plans & Renewals</span>
+      </button>
+      <button id="coaches-nav-btn" onclick="navigate('coaches')"
+        class="nav-btn px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 text-gray-300 hover:text-white hover:bg-white/5"
+        data-tab="coaches">
+        <i data-lucide="user-check" class="w-4 h-4"></i>
+        <span>Coach Management</span>
+      </button>
+      <button onclick="navigate('ai')"
+        class="nav-btn px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 text-gray-300 hover:text-white hover:bg-white/5"
+        data-tab="ai">
+        <i data-lucide="bot" class="w-4 h-4 text-red-500"></i>
+        <span>BATTLE AI Agent</span>
+      </button>
+      <button id="settings-nav-btn" onclick="navigate('settings')"
+        class="nav-btn px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 text-gray-300 hover:text-white hover:bg-white/5"
+        data-tab="settings">
+        <i data-lucide="settings" class="w-4 h-4"></i>
+        <span>Settings</span>
+      </button>
+    </nav>
+
+    <!-- User Profile & Action -->
+    <div class="flex items-center gap-2 sm:gap-3">
+      <!-- Toggle Mobile Phone View Simulator -->
+      <button id="toggle-mobile-view-btn" onclick="toggleMobileViewSimulator()"
+        class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-xs font-bold text-emerald-400 border border-emerald-600/30 transition shadow-sm" title="Simulate mobile phone layout on desktop">
+        <i data-lucide="smartphone" class="w-4 h-4"></i>
+        <span id="mobile-toggle-text">📱 Mobile View</span>
+      </button>
+
+      <!-- Mobile Link / QR Button -->
+      <button onclick="showMobileLinkModal()"
+        class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600/20 hover:bg-red-600/30 text-xs font-bold text-red-400 border border-red-600/30 transition shadow-sm">
+        <i data-lucide="qr-code" class="w-4 h-4"></i>
+        <span>Mobile Link & QR</span>
+      </button>
+
+      <div id="user-badge" class="hidden sm:flex flex-col text-right">
+        <span id="current-user-name" class="text-xs font-bold text-white tracking-wide">ManiMaran</span>
+        <span id="current-user-role" class="text-[10px] uppercase font-semibold tracking-wider text-red-500">Gym
+          Owner</span>
+      </div>
+
+      <button onclick="showLoginModal()"
+        class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-semibold text-gray-300 border border-white/5 transition">
+        <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
+        <span id="login-btn-text">Switch User</span>
+      </button>
+
+      <button onclick="toggleMobileMenu()" class="md:hidden p-2 rounded-lg bg-white/5 text-gray-200 hover:text-white">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile Drawer Menu -->
+  <div id="mobile-menu"
+    class="fixed inset-0 z-50 bg-black/90 backdrop-blur-md hidden flex-col justify-between p-4 md:hidden">
+    <div>
+      <div class="flex items-center justify-between pb-4 border-b border-[#262626]">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-red-600 text-white font-black flex items-center justify-center text-xs">BF
+          </div>
+          <span class="font-black text-white">BATTLE FITNESS</span>
+        </div>
+        <button onclick="toggleMobileMenu()" class="p-2 rounded-lg bg-white/5 text-gray-400">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-1.5 mt-4">
+        <button onclick="navigate('dashboard'); toggleMobileMenu()"
+          class="w-full text-left px-4 py-3 rounded-xl bg-white/5 text-white font-bold text-sm flex items-center gap-3">
+          <i data-lucide="layout-dashboard" class="w-4 h-4 text-red-500"></i>
+          <span>Dashboard</span>
+        </button>
+        <button onclick="navigate('members'); toggleMobileMenu()"
+          class="w-full text-left px-4 py-3 rounded-xl hover:bg-white/5 text-gray-300 font-semibold text-sm flex items-center gap-3">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          <span>Members</span>
+        </button>
+        <button onclick="navigate('billing'); toggleMobileMenu()"
+          class="w-full text-left px-4 py-3 rounded-xl hover:bg-white/5 text-gray-300 font-semibold text-sm flex items-center gap-3">
+          <i data-lucide="credit-card" class="w-4 h-4"></i>
+          <span>Billing & Invoices</span>
+        </button>
+        <button onclick="navigate('memberships'); toggleMobileMenu()"
+          class="w-full text-left px-4 py-3 rounded-xl hover:bg-white/5 text-gray-300 font-semibold text-sm flex items-center gap-3">
+          <i data-lucide="calendar" class="w-4 h-4"></i>
+          <span>Plans & Renewals</span>
+        </button>
+        <button onclick="navigate('coaches'); toggleMobileMenu()"
+          class="w-full text-left px-4 py-3 rounded-xl hover:bg-white/5 text-gray-300 font-semibold text-sm flex items-center gap-3">
+          <i data-lucide="user-check" class="w-4 h-4"></i>
+          <span>Coach Management</span>
+        </button>
+        <button onclick="navigate('ai'); toggleMobileMenu()"
+          class="w-full text-left px-4 py-3 rounded-xl hover:bg-white/5 text-gray-300 font-semibold text-sm flex items-center gap-3">
+          <i data-lucide="bot" class="w-4 h-4 text-red-500"></i>
+          <span>BATTLE AI Gym Agent</span>
+        </button>
+        <button onclick="navigate('settings'); toggleMobileMenu()"
+          class="w-full text-left px-4 py-3 rounded-xl hover:bg-white/5 text-gray-300 font-semibold text-sm flex items-center gap-3">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+          <span>Brand & Visual Settings</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Container -->
+  <main class="flex-1 relative z-10 px-4 lg:px-8 py-6 max-w-7xl mx-auto w-full">
+
+    <!-- TAB 1: DASHBOARD -->
+    <div id="tab-dashboard" class="tab-content space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#222222]">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-black text-white">Main Dashboard</h1>
+          <p class="text-xs text-gray-400">Kilvelur Gym Metrics, Active Plans & Financial Database</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="renderDashboard()"
+            class="p-2 rounded-xl bg-[#181818] border border-[#2a2a2a] text-gray-300 hover:text-white" title="Refresh">
+            <i data-lucide="refresh-cw" class="w-4 h-4 text-red-500"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Grid -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-[#121212] border border-[#222222] rounded-2xl p-4 sm:p-5">
+          <div class="flex justify-between items-center text-gray-400 mb-1">
+            <span class="text-xs font-semibold uppercase">Total Members</span>
+            <i data-lucide="users" class="w-4 h-4 text-blue-400"></i>
+          </div>
+          <p id="kpi-total-members" class="text-2xl sm:text-3xl font-black text-white">0</p>
+          <p class="text-[11px] text-gray-500 mt-1">Kilvelur active database</p>
+        </div>
+
+        <div class="bg-[#121212] border border-[#222222] rounded-2xl p-4 sm:p-5">
+          <div class="flex justify-between items-center text-gray-400 mb-1">
+            <span class="text-xs font-semibold uppercase">Active Passes</span>
+            <i data-lucide="check-circle" class="w-4 h-4 text-green-400"></i>
+          </div>
+          <p id="kpi-active-members" class="text-2xl sm:text-3xl font-black text-white">0</p>
+          <p class="text-[11px] text-green-400 mt-1">Valid subscriptions</p>
+        </div>
+
+        <div class="bg-[#121212] border border-[#222222] rounded-2xl p-4 sm:p-5">
+          <div class="flex justify-between items-center text-gray-400 mb-1">
+            <span class="text-xs font-semibold uppercase">Total Billed</span>
+            <i data-lucide="credit-card" class="w-4 h-4 text-purple-400"></i>
+          </div>
+          <p id="kpi-total-billed" class="text-2xl sm:text-3xl font-black text-white">₹0</p>
+          <p id="kpi-total-invoices" class="text-[11px] text-gray-500 mt-1">0 invoices issued</p>
+        </div>
+
+        <div class="bg-[#1a1111] border border-red-900/40 rounded-2xl p-4 sm:p-5">
+          <div class="flex justify-between items-center text-red-400 mb-1">
+            <span class="text-xs font-semibold uppercase">Outstanding Due</span>
+            <i data-lucide="trending-up" class="w-4 h-4 text-red-500"></i>
+          </div>
+          <p id="kpi-outstanding-balance" class="text-2xl sm:text-3xl font-black text-red-500">₹0</p>
+          <p class="text-[11px] text-red-300 mt-1">Pending payments</p>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <button onclick="navigate('members')"
+          class="flex items-center gap-3 p-4 rounded-xl bg-[#141414] hover:bg-[#1a1a1a] border border-[#262626] transition text-left">
+          <div class="p-2 rounded-lg bg-red-600/20 text-red-500"><i data-lucide="user-plus" class="w-5 h-5"></i></div>
+          <div>
+            <p class="text-xs font-bold text-white">Add Member</p>
+            <p class="text-[10px] text-gray-500">New registration</p>
+          </div>
+        </button>
+        <button onclick="navigate('billing')"
+          class="flex items-center gap-3 p-4 rounded-xl bg-[#141414] hover:bg-[#1a1a1a] border border-[#262626] transition text-left">
+          <div class="p-2 rounded-lg bg-red-600/20 text-red-500"><i data-lucide="plus-circle" class="w-5 h-5"></i></div>
+          <div>
+            <p class="text-xs font-bold text-white">Create Invoice</p>
+            <p class="text-[10px] text-gray-500">Unique numbering</p>
+          </div>
+        </button>
+        <button onclick="navigate('memberships')"
+          class="flex items-center gap-3 p-4 rounded-xl bg-[#141414] hover:bg-[#1a1a1a] border border-[#262626] transition text-left">
+          <div class="p-2 rounded-lg bg-red-600/20 text-red-500"><i data-lucide="clock" class="w-5 h-5"></i></div>
+          <div>
+            <p class="text-xs font-bold text-white">Renew Plan</p>
+            <p class="text-[10px] text-gray-500">Extend expiry</p>
+          </div>
+        </button>
+        <button onclick="navigate('ai')"
+          class="flex items-center gap-3 p-4 rounded-xl bg-[#141414] hover:bg-[#1a1a1a] border border-[#262626] transition text-left">
+          <div class="p-2 rounded-lg bg-red-600/20 text-red-500"><i data-lucide="bot" class="w-5 h-5"></i></div>
+          <div>
+            <p class="text-xs font-bold text-white">BATTLE AI</p>
+            <p class="text-[10px] text-gray-500">Voice/chat agent</p>
+          </div>
+        </button>
+      </div>
+
+      <!-- Recent Tables -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-[#121212] border border-[#222222] rounded-2xl p-5">
+          <div class="flex items-center justify-between pb-3 mb-3 border-b border-[#222222]">
+            <h2 class="text-sm font-bold text-white flex items-center gap-2"><i data-lucide="users"
+                class="w-4 h-4 text-red-500"></i><span>Recent Member Registrations</span></h2>
+            <button onclick="navigate('members')" class="text-xs text-red-500 font-bold">View All</button>
+          </div>
+          <div id="dash-recent-members" class="space-y-2"></div>
+        </div>
+
+        <div class="bg-[#121212] border border-[#222222] rounded-2xl p-5">
+          <div class="flex items-center justify-between pb-3 mb-3 border-b border-[#222222]">
+            <h2 class="text-sm font-bold text-white flex items-center gap-2"><i data-lucide="dollar-sign"
+                class="w-4 h-4 text-emerald-500"></i><span>Recent Payments</span></h2>
+            <button onclick="navigate('billing')" class="text-xs text-red-500 font-bold">View Invoices</button>
+          </div>
+          <div id="dash-recent-payments" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: MEMBERS -->
+    <div id="tab-members" class="tab-content hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#222222]">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-black text-white">Member Registration & Database</h1>
+          <p class="text-xs text-gray-400">Kilvelur Membership Directory, Active Subscriptions & Balance Tracking</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="exportMembersCSV()"
+            class="px-3.5 py-2.5 rounded-xl bg-[#181818] border border-[#2a2a2a] text-gray-300 hover:text-white text-xs font-semibold flex items-center gap-1.5">
+            <i data-lucide="download" class="w-4 h-4"></i><span>Export CSV</span>
+          </button>
+          <button onclick="openAddMemberModal()"
+            class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm shadow-lg shadow-red-900/30 flex items-center gap-2">
+            <i data-lucide="user-plus" class="w-4 h-4"></i><span>Register Member</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Search Bar -->
+      <div class="bg-[#121212] border border-[#222222] rounded-2xl p-4 flex gap-3">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500"></i>
+          <input id="member-search-input" onkeyup="filterMembers()" type="text"
+            placeholder="Search by Name, Mobile Number, or Member ID (e.g. BFM-0001)..."
+            class="w-full bg-[#181818] border border-[#2a2a2a] rounded-xl pl-10 pr-4 py-2.5 text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-red-500">
+        </div>
+      </div>
+
+      <!-- Members Table (Desktop) & Mobile Cards -->
+      <div class="bg-[#121212] border border-[#222222] rounded-2xl overflow-hidden shadow-xl">
+        <div class="hidden sm:block overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-[#181818] text-gray-400 uppercase font-semibold border-b border-[#262626]">
+              <tr>
+                <th class="py-3 px-4">Member ID & Name</th>
+                <th class="py-3 px-4">Contact</th>
+                <th class="py-3 px-4">Active Plan</th>
+                <th class="py-3 px-4">Expiry Date</th>
+                <th class="py-3 px-4">Billing Status</th>
+                <th class="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="members-table-body" class="divide-y divide-[#222222] text-gray-300"></tbody>
+          </table>
+        </div>
+
+        <!-- Mobile Member Cards View -->
+        <div id="members-mobile-cards" class="sm:hidden p-3 space-y-2.5"></div>
+
+        <!-- Options Appearing in Bottom of Members Table -->
+        <div class="p-3 bg-[#151515] border-t border-[#262626] flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 text-[11px] text-gray-400 font-semibold">
+            <i data-lucide="layers" class="w-3.5 h-3.5 text-red-500"></i>
+            <span>Table Options:</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="exportMembersCSV()"
+              class="px-2.5 py-1.5 rounded-lg bg-[#202020] hover:bg-[#282828] text-gray-300 text-xs font-semibold flex items-center gap-1">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i><span>Export CSV</span>
+            </button>
+            <button onclick="openAddMemberModal()"
+              class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-xs flex items-center gap-1 shadow-sm">
+              <i data-lucide="user-plus" class="w-3.5 h-3.5"></i><span>+ Register Member</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: BILLING & INVOICES -->
+    <div id="tab-billing" class="tab-content hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#222222]">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-black text-white">Billing & Invoicing System</h1>
+          <p class="text-xs text-gray-400">Automatic Unique Invoice Numbering, Settlement Balances, Print & WhatsApp</p>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button onclick="openInvoiceSettingsModal()"
+            class="px-3 py-2 rounded-xl bg-[#181818] border border-[#2a2a2a] text-gray-300 hover:text-white text-xs font-semibold flex items-center gap-1.5">
+            <i data-lucide="settings" class="w-4 h-4 text-red-500"></i><span>Invoice # Settings</span>
+          </button>
+          <button onclick="openOCRModal()"
+            class="px-3 py-2 rounded-xl bg-[#181818] border border-[#2a2a2a] text-gray-300 hover:text-white text-xs font-semibold flex items-center gap-1.5">
+            <i data-lucide="camera" class="w-4 h-4 text-red-500"></i><span>Bill OCR / Camera</span>
+          </button>
+          <button onclick="openCreateInvoiceModal()"
+            class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm shadow-lg shadow-red-900/30 flex items-center gap-1.5">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i><span>Create Invoice</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter Tabs -->
+      <div class="flex items-center bg-[#121212] border border-[#222222] rounded-2xl p-2 gap-2">
+        <button onclick="filterInvoicesByStatus('All')"
+          class="inv-filter-btn px-4 py-1.5 rounded-xl text-xs font-bold bg-red-600 text-white" data-status="All">All
+          Invoices</button>
+        <button onclick="filterInvoicesByStatus('Fully Paid')"
+          class="inv-filter-btn px-4 py-1.5 rounded-xl text-xs font-bold text-gray-400 hover:text-white"
+          data-status="Fully Paid">Fully Paid</button>
+        <button onclick="filterInvoicesByStatus('Partially Paid')"
+          class="inv-filter-btn px-4 py-1.5 rounded-xl text-xs font-bold text-gray-400 hover:text-white"
+          data-status="Partially Paid">Partially Paid</button>
+        <button onclick="filterInvoicesByStatus('Unpaid')"
+          class="inv-filter-btn px-4 py-1.5 rounded-xl text-xs font-bold text-gray-400 hover:text-white"
+          data-status="Unpaid">Unpaid</button>
+      </div>
+
+      <!-- Invoices Table (Desktop) & Mobile Cards -->
+      <div class="bg-[#121212] border border-[#222222] rounded-2xl overflow-hidden shadow-xl">
+        <div class="hidden sm:block overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-[#181818] text-gray-400 uppercase font-semibold border-b border-[#262626]">
+              <tr>
+                <th class="py-3 px-4">Invoice # & Date</th>
+                <th class="py-3 px-4">Customer</th>
+                <th class="py-3 px-4">Total</th>
+                <th class="py-3 px-4">Paid</th>
+                <th class="py-3 px-4">Due</th>
+                <th class="py-3 px-4">Status</th>
+                <th class="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="invoices-table-body" class="divide-y divide-[#222222] text-gray-300"></tbody>
+          </table>
+        </div>
+
+        <!-- Mobile Invoices Cards View -->
+        <div id="invoices-mobile-cards" class="sm:hidden p-3 space-y-2.5"></div>
+
+        <!-- Options Appearing in Bottom of Billing Table -->
+        <div class="p-3 bg-[#151515] border-t border-[#262626] flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 text-[11px] text-gray-400 font-semibold">
+            <i data-lucide="receipt" class="w-3.5 h-3.5 text-red-500"></i>
+            <span>Billing Options:</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="openInvoiceSettingsModal()"
+              class="px-2.5 py-1.5 rounded-lg bg-[#202020] hover:bg-[#282828] text-gray-300 text-xs font-semibold flex items-center gap-1">
+              <i data-lucide="settings" class="w-3.5 h-3.5 text-red-500"></i><span>Seq # Settings</span>
+            </button>
+            <button onclick="openOCRModal()"
+              class="px-2.5 py-1.5 rounded-lg bg-[#202020] hover:bg-[#282828] text-gray-300 text-xs font-semibold flex items-center gap-1">
+              <i data-lucide="camera" class="w-3.5 h-3.5 text-red-500"></i><span>OCR Scan</span>
+            </button>
+            <button onclick="openCreateInvoiceModal()"
+              class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-xs flex items-center gap-1 shadow-sm">
+              <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i><span>+ Create Invoice</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: MEMBERSHIPS -->
+    <div id="tab-memberships" class="tab-content hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#222222]">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-black text-white">Membership Plans & Renewals</h1>
+          <p class="text-xs text-gray-400">1, 3, 6, 12 Month Tiers & Auto-Calculated Renewals</p>
+        </div>
+        <button onclick="openCreatePlanModal()"
+          class="px-4 py-2.5 rounded-xl bg-[#1c1c1c] border border-[#333333] text-white font-bold text-xs sm:text-sm flex items-center gap-2">
+          <i data-lucide="plus-circle" class="w-4 h-4 text-red-500"></i><span>Add New Plan Tier</span>
+        </button>
+      </div>
+
+      <!-- Plans Grid -->
+      <div id="plans-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+      <!-- Renewal Form Card -->
+      <div class="bg-[#121212] border border-[#222222] rounded-2xl p-6 shadow-xl">
+        <h2 class="text-base font-bold text-white mb-1 flex items-center gap-2">
+          <i data-lucide="refresh-cw" class="w-4 h-4 text-red-500"></i><span>Renew Member Subscription</span>
+        </h2>
+        <p class="text-xs text-gray-400 mb-5">Select a member to renew. The system automatically extends active expiry
+          dates and generates the next unique invoice.</p>
+
+        <form onsubmit="handleRenewMembership(event)" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-gray-300 mb-1">Select Member *</label>
+              <select id="renew-member-select" required
+                class="w-full bg-[#181818] border border-[#2a2a2a] rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-red-500"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-300 mb-1">Select Renewal Plan Tier *</label>
+              <select id="renew-plan-select" onchange="updateRenewPlanDetails()"
+                class="w-full bg-[#181818] border border-[#2a2a2a] rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-red-500"></select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-[#181818] p-4 rounded-xl border border-[#2a2a2a]">
+            <div>
+              <label class="block text-xs font-semibold text-gray-400 mb-1">Plan Fee (₹)</label>
+              <input id="renew-fee" type="number" value="1500"
+                class="w-full bg-[#121212] border border-[#333333] rounded-lg px-3 py-2 text-xs text-white font-bold">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-400 mb-1">Discount (₹)</label>
+              <input id="renew-discount" type="number" value="0"
+                class="w-full bg-[#121212] border border-[#333333] rounded-lg px-3 py-2 text-xs text-white">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-400 mb-1">Amount Paid (₹)</label>
+              <input id="renew-paid" type="number" value="1500"
+                class="w-full bg-[#121212] border border-[#333333] rounded-lg px-3 py-2 text-xs text-white font-bold text-emerald-400">
+            </div>
+          </div>
+
+          <div class="flex justify-end">
+            <button type="submit"
+              class="px-6 py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm shadow-lg shadow-red-900/40">
+              Confirm Renewal & Issue Next Invoice
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- TAB 5: COACH MANAGEMENT -->
+    <div id="tab-coaches" class="tab-content hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#222222]">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-black text-white">Dynamic Coach Management</h1>
+          <p class="text-xs text-gray-400">Add dynamic coaches, assign permissions, revoke sessions & manage accounts
+          </p>
+        </div>
+        <button onclick="openAddCoachModal()"
+          class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm shadow-lg shadow-red-900/30 flex items-center gap-2">
+          <i data-lucide="user-plus" class="w-4 h-4"></i><span>Add New Coach</span>
+        </button>
+      </div>
+
+      <!-- Coaches Table (Desktop) & Mobile Cards -->
+      <div class="bg-[#121212] border border-[#222222] rounded-2xl overflow-hidden shadow-xl">
+        <div class="hidden sm:block overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-[#181818] text-gray-400 uppercase font-semibold border-b border-[#262626]">
+              <tr>
+                <th class="py-3 px-4">Coach ID & Name</th>
+                <th class="py-3 px-4">Username</th>
+                <th class="py-3 px-4">Contact</th>
+                <th class="py-3 px-4">Status</th>
+                <th class="py-3 px-4">Permissions</th>
+                <th class="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="coaches-table-body" class="divide-y divide-[#222222] text-gray-300"></tbody>
+          </table>
+        </div>
+
+        <!-- Mobile Coaches Cards View -->
+        <div id="coaches-mobile-cards" class="sm:hidden p-3 space-y-2.5"></div>
+
+        <!-- Options Appearing in Bottom of Coaches Table -->
+        <div class="p-3 bg-[#151515] border-t border-[#262626] flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 text-[11px] text-gray-400 font-semibold">
+            <i data-lucide="user-check" class="w-3.5 h-3.5 text-red-500"></i>
+            <span>Coach Options:</span>
+          </div>
+          <button onclick="openAddCoachModal()"
+            class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-xs flex items-center gap-1 shadow-sm">
+            <i data-lucide="user-plus" class="w-3.5 h-3.5"></i><span>+ Add New Coach</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 6: BATTLE AI AGENT -->
+    <div id="tab-ai" class="tab-content hidden h-[calc(100vh-140px)] flex flex-col space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-[#222222] shrink-0">
+        <div class="flex items-center gap-2">
+          <div class="p-1.5 rounded-lg bg-red-600/20 text-red-500"><i data-lucide="bot" class="w-5 h-5"></i></div>
+          <div>
+            <h1 class="text-lg font-black text-white">BATTLE AI GYM AGENT</h1>
+            <p class="text-[11px] text-gray-400">Kilvelur Gym Automation • Hugging Face API Powered</p>
+          </div>
+        </div>
+        <span
+          class="px-2.5 py-1 rounded-full bg-green-950/70 text-green-400 border border-green-800 text-[10px] font-bold flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+          Ready
+        </span>
+      </div>
+
+      <!-- Quick Command Chips -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-1 shrink-0 scrollbar-none">
+        <button onclick="sendAIChat('Show active members')"
+          class="whitespace-nowrap px-3 py-1.5 rounded-xl bg-[#141414] hover:bg-red-600/20 text-gray-300 hover:text-red-400 border border-[#262626] text-xs font-semibold">Active
+          Members</button>
+        <button onclick="sendAIChat('Show upcoming expirations in 15 days')"
+          class="whitespace-nowrap px-3 py-1.5 rounded-xl bg-[#141414] hover:bg-red-600/20 text-gray-300 hover:text-red-400 border border-[#262626] text-xs font-semibold">Expiring
+          Soon</button>
+        <button onclick="sendAIChat('Show unpaid invoices and calculate outstanding balances')"
+          class="whitespace-nowrap px-3 py-1.5 rounded-xl bg-[#141414] hover:bg-red-600/20 text-gray-300 hover:text-red-400 border border-[#262626] text-xs font-semibold">Unpaid
+          Balances</button>
+        <button onclick="sendAIChat('Generate gym revenue report')"
+          class="whitespace-nowrap px-3 py-1.5 rounded-xl bg-[#141414] hover:bg-red-600/20 text-gray-300 hover:text-red-400 border border-[#262626] text-xs font-semibold">Revenue
+          Report</button>
+        <button onclick="sendAIChat('Register member Vijay Kumar phone 9876543210 plan 1 Month General fee 1000')"
+          class="whitespace-nowrap px-3 py-1.5 rounded-xl bg-[#141414] hover:bg-red-600/20 text-gray-300 hover:text-red-400 border border-[#262626] text-xs font-semibold">Register
+          Vijay (₹1000)</button>
+      </div>
+
+      <!-- Chat History -->
+      <div id="ai-chat-history"
+        class="flex-1 overflow-y-auto bg-[#101010] border border-[#222222] rounded-2xl p-4 space-y-4"></div>
+
+      <!-- Staged Action Confirmation Box -->
+      <div id="ai-confirm-box" class="hidden p-4 rounded-2xl bg-[#1c1414] border border-red-500/50 shadow-2xl">
+        <div class="flex items-center gap-2 text-yellow-400 font-bold text-xs mb-1.5">
+          <i data-lucide="alert-triangle" class="w-4 h-4"></i><span>Confirmation Required Before Database
+            Execution</span>
+        </div>
+        <p id="ai-confirm-text" class="text-xs text-gray-300 mb-3"></p>
+        <div class="flex items-center gap-3">
+          <button onclick="confirmAIAction()"
+            class="flex-1 py-2 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs">Execute in
+            Database</button>
+          <button onclick="cancelAIAction()"
+            class="py-2 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-gray-300 text-xs">Cancel</button>
+        </div>
+      </div>
+
+      <!-- Input Bar -->
+      <form onsubmit="handleAIChatSubmit(event)"
+        class="flex items-center gap-2 shrink-0 bg-[#121212] border border-[#262626] rounded-2xl p-2">
+        <input id="ai-chat-input" type="text"
+          placeholder="Ask BATTLE AI: e.g. 'Register member Priya 9876543210 1 month' or 'Show unpaid bills'..."
+          class="flex-1 bg-transparent px-3 py-2 text-xs sm:text-sm text-white focus:outline-none">
+        <button type="submit" class="p-3 rounded-xl bg-red-600 hover:bg-red-700 text-white shadow-md shadow-red-900/40">
+          <i data-lucide="send" class="w-4 h-4"></i>
+        </button>
+      </form>
+    </div>
+
+    <!-- TAB 7: SETTINGS -->
+    <div id="tab-settings" class="tab-content hidden space-y-6 max-w-4xl mx-auto">
+      <div class="pb-4 border-b border-[#222222]">
+        <h1 class="text-xl sm:text-2xl font-black text-white">Central Brand & Visual Settings</h1>
+        <p class="text-xs text-gray-400">Upload BATTLE FITNESS Logo (applies to all 18 locations) & Independent
+          Backdrops</p>
+      </div>
+
+      <!-- Logo Management -->
+      <div class="bg-[#121212] border border-[#222222] rounded-2xl p-6 shadow-xl space-y-4">
+        <div class="flex justify-between items-center pb-3 border-b border-[#262626]">
+          <h2 class="text-base font-bold text-white flex items-center gap-2"><i data-lucide="palette"
+              class="w-4 h-4 text-red-500"></i><span>Official BATTLE FITNESS Logo</span></h2>
+          <button onclick="removeLogo()" class="text-xs text-red-400 hover:text-red-300 flex items-center gap-1"><i
+              data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>Remove / Revert</span></button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="p-4 rounded-xl bg-[#0a0a0a] border border-[#262626] flex flex-col items-center justify-center">
+            <span class="text-[10px] text-gray-500 uppercase font-bold mb-2">Dark UI Display Preview</span>
+            <div id="settings-preview-dark" class="py-2"></div>
+          </div>
+          <div class="p-4 rounded-xl bg-white border border-gray-300 flex flex-col items-center justify-center">
+            <span class="text-[10px] text-gray-500 uppercase font-bold mb-2">Printed Invoice Layout Preview</span>
+            <div id="settings-preview-light" class="py-2"></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1">Upload Logo Image File</label>
+            <input id="logo-file-input" type="file" accept="image/*"
+              class="w-full bg-[#181818] border border-[#2e2e2e] rounded-xl p-2 text-xs text-gray-400">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1">Or Logo Image URL / Drive Link</label>
+            <input id="logo-url-input" type="url" placeholder="https://.../logo.png"
+              class="w-full bg-[#1c1c1c] border border-[#333333] rounded-xl px-3 py-2 text-xs text-white">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 mb-1">Logo Height: <span id="logo-size-val"
+              class="text-red-500 font-bold">44px</span></label>
+          <input id="logo-size-range" type="range" min="28" max="72" value="44" oninput="updateLogoSize(this.value)"
+            class="w-full accent-red-600">
+        </div>
+
+        <div class="flex justify-end">
+          <button onclick="saveLogoSettings()"
+            class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-lg shadow-red-900/30">
+            Apply Official Logo Everywhere
+          </button>
+        </div>
+      </div>
+
+      <!-- Background Settings -->
+      <div class="bg-[#121212] border border-[#222222] rounded-2xl p-6 shadow-xl space-y-4">
+        <h2 class="text-base font-bold text-white flex items-center gap-2 pb-3 border-b border-[#262626]">
+          <i data-lucide="image" class="w-4 h-4 text-red-500"></i><span>Main Website Background Backdrop</span>
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1">Backdrop Image URL</label>
+            <input id="web-bg-url" type="url" placeholder="https://.../gym-bg.jpg"
+              class="w-full bg-[#1c1c1c] border border-[#333333] rounded-xl px-3 py-2 text-xs text-white">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1">Overlay Opacity</label>
+            <input id="web-bg-opacity" type="range" min="0.3" max="0.95" step="0.05" value="0.75"
+              class="w-full accent-red-600">
+          </div>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button onclick="removeWebBackground()"
+            class="px-4 py-2 rounded-xl bg-white/5 text-gray-400 text-xs font-semibold">Remove</button>
+          <button onclick="saveWebBackground()"
+            class="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold">Save Website
+            Backdrop</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL: INVOICE VIEWER / PRINT (A4 vs Thermal) -->
+  <div id="invoice-viewer-modal"
+    class="fixed inset-0 z-50 bg-black/90 backdrop-blur-md hidden items-center justify-center p-3 sm:p-6 overflow-y-auto">
+    <div class="bg-[#121212] border border-[#333333] rounded-2xl max-w-3xl w-full p-4 sm:p-6 shadow-2xl my-auto">
+      <div class="no-print flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-[#262626]">
+        <div class="flex items-center bg-[#1c1c1c] p-1 rounded-xl border border-[#2e2e2e] text-xs">
+          <button id="fmt-a4-btn" onclick="setInvoicePrintFormat('a4')"
+            class="px-3 py-1.5 rounded-lg font-bold bg-red-600 text-white">A4 Print</button>
+          <button id="fmt-thermal-btn" onclick="setInvoicePrintFormat('thermal')"
+            class="px-3 py-1.5 rounded-lg font-bold text-gray-400 hover:text-white">Thermal Receipt</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="window.print()"
+            class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5" title="Print this official bill">
+            <i data-lucide="printer" class="w-4 h-4"></i><span>Print Bill</span>
+          </button>
+          <button onclick="openStandaloneBillWindow()"
+            class="px-3.5 py-2 rounded-xl bg-blue-600/30 hover:bg-blue-600/50 text-blue-300 border border-blue-500/30 text-xs font-bold flex items-center gap-1.5" title="Open formatted bill receipt in new tab">
+            <i data-lucide="external-link" class="w-4 h-4"></i><span>Digital Bill Tab</span>
+          </button>
+          <button id="modal-whatsapp-btn" onclick="shareCurrentInvoiceWhatsApp()"
+            class="px-3.5 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-bold flex items-center gap-1.5" title="Send structured invoice bill to customer's WhatsApp">
+            <i data-lucide="share-2" class="w-4 h-4"></i><span>Send Bill on WhatsApp</span>
+          </button>
+          <button onclick="closeInvoiceViewer()"
+            class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white">✕</button>
+        </div>
+      </div>
+
+      <div id="printable-invoice" class="bg-white text-black p-6 sm:p-8 rounded-xl">
+        <div class="flex items-start justify-between pb-4 border-b-2 border-black mb-4">
+          <div id="inv-header-logo"></div>
+          <div class="text-right">
+            <h2 class="text-xl sm:text-2xl font-black uppercase tracking-tight text-black">INVOICE</h2>
+            <p id="inv-view-number" class="font-mono font-bold text-red-600 text-sm mt-0.5">BFG-INV-0001</p>
+            <p id="inv-view-date" class="text-xs text-gray-600">Date: 2026-11-14</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4 pb-4 mb-4 border-b border-gray-200 text-xs">
+          <div>
+            <p class="text-[10px] font-bold uppercase text-gray-500">Billed From:</p>
+            <p class="font-black text-black text-sm">BATTLE FITNESS</p>
+            <p class="text-gray-700">Kilvelur, Tamil Nadu, India</p>
+          </div>
+          <div class="text-right">
+            <p class="text-[10px] font-bold uppercase text-gray-500">Billed To:</p>
+            <p id="inv-view-customer" class="font-black text-black text-sm"></p>
+            <p id="inv-view-membercode" class="text-gray-700 font-mono"></p>
+            <p id="inv-view-phone" class="text-gray-700"></p>
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="border-b-2 border-black bg-gray-100 text-gray-800">
+                <th class="py-2 px-2">Description</th>
+                <th class="py-2 px-2 text-right">Amount (₹)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="border-b border-gray-200">
+                <td class="py-3 px-2">
+                  <p id="inv-view-desc" class="font-bold text-black"></p>
+                </td>
+                <td id="inv-view-subtotal" class="py-3 px-2 text-right font-mono font-bold">₹0.00</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="flex justify-end mb-6 text-xs">
+          <div class="w-64 space-y-1.5 font-mono">
+            <div class="flex justify-between border-t-2 border-black pt-1.5 font-bold text-sm text-black">
+              <span>Total Payable:</span>
+              <span id="inv-view-total">₹0.00</span>
+            </div>
+            <div class="flex justify-between text-emerald-700 font-bold">
+              <span>Amount Paid:</span>
+              <span id="inv-view-paid">₹0.00</span>
+            </div>
+            <div class="flex justify-between border-t border-gray-300 pt-1 font-black text-sm">
+              <span class="text-red-600">Outstanding Balance:</span>
+              <span id="inv-view-balance" class="text-red-600">₹0.00</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t-2 border-dashed border-gray-300 text-center text-[11px] text-gray-600 space-y-1">
+          <p id="inv-view-status" class="font-bold uppercase tracking-wider text-black">STATUS: FULLY PAID</p>
+          <p>Thank you for training with BATTLE FITNESS, Kilvelur!</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD MEMBER -->
+  <div id="add-member-modal"
+    class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div
+      class="bg-[#141414] border border-[#2e2e2e] rounded-2xl max-w-lg w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <h3 class="text-lg font-bold text-white mb-1">Register Gym Member</h3>
+      <p class="text-xs text-gray-400 mb-5">Auto-generates unique Member ID and initial subscription invoice.</p>
+      <form onsubmit="handleAddMember(event)" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1">Full Name *</label>
+            <input id="mem-name" type="text" required placeholder="e.g. Anandha Kumar"
+              class="w-full bg-[#1c1c1c] border border-[#333333] rounded-xl px-3 py-2 text-xs text-white">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1">Mobile Number (10 digits) *</label>
+            <input id="mem-mobile" type="tel" required pattern="[0-9]{10}" placeholder="9876543210"
+              class="w-full bg-[#1c1c1c] border border-[#333333] rounded-xl px-3 py-2 text-xs text-white">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 mb-1">Select Gym Membership Plan *</label>
+          <select id="mem-plan" onchange="updateMemFee()"
+            class="w-full bg-[#1c1c1c] border border-[#333333] rounded-xl px-3 py-2 text-xs text-white">
+            <option value="1 Month General|1000|30">Plan 1: 1 Month General (₹1,000)</option>
+            <option value="1 Month General + Cardio|1500|30">Plan 2: 1 Month General + Cardio (₹1,500)</option>
+            <option value="Personal Training|2500|30">Plan 3: Personal Training (₹2,500 / month)</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1">Fee (₹)</label>
+            <input id="mem-fee" type="number" value="1000"
+              class="w-full bg-[#1c1c1c] border border-[#333333] rounded-xl px-3 py-2 text-xs text-white">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1">Amount Paid (₹)</label>
+            <input id="mem-paid" type="number" value="1000"
+              class="w-full bg-[#1c1c1c] border border-[#333333] rounded-xl px-3 py-2 text-xs text-white text-emerald-400 font-bold">
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-3 pt-3 border-t border-[#262626]">
+          <button type="button" onclick="closeAddMemberModal()"
+            class="px-4 py-2 rounded-xl bg-white/5 text-gray-300 text-xs">Cancel</button>
+          <button type="submit"
+            class="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold">Register &
+            Bill</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CREATE INVOICE -->
+  <div id="create-invoice-modal"
+    class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-[#141414] border border-[#2e2e2e] rounded-2xl max-w-lg w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-[#262626] mb-4">
+        <h3 class="text-base font-bold text-white">Generate Gym Invoice</h3>
+        <span id="next-inv-badge"
+          class="font-mono text-red-500 font-bold text-xs bg-red-950 px-2 py-0.5 rounded"></span>
+      </div>
+      <form onsubmit="handleCreateInvoice(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 mb-1">Select Member *</label>
+          <select id="inv-member-select" required
+            class="w-full bg-[#1c1c1c] border border-[#333333] rounded-xl px-3 py-2 text-xs text-white"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 mb-1">Description</label>
+          <input id="inv-desc" type="text" value="Gym Membership Fee"
+            class="w-full bg-[#1c1c1c] border border-[#333333] rounded-xl px-3 py-2 text-xs text-white">
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1">Subtotal (₹) *</label>
+            <input id="inv-subtotal" type="number" value="1000" oninput="calcInvModalBalance()"
+              class="w-full bg-[#1c1c1c] border border-[#333333] rounded-xl px-3 py-2 text-xs text-white font-bold">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1">Amount Paid (₹)</label>
+            <input id="inv-paid" type="number" value="1000" oninput="calcInvModalBalance()"
+              class="w-full bg-[#1c1c1c] border border-[#333333] rounded-xl px-3 py-2 text-xs text-white font-bold text-emerald-400">
+          </div>
+        </div>
+
+        <div class="p-3 bg-[#181818] rounded-xl border border-[#2a2a2a] flex justify-between text-xs">
+          <span class="text-gray-400 font-semibold">Remaining Balance:</span>
+          <span id="inv-calc-balance" class="text-red-500 font-black">₹0.00</span>
+        </div>
+
+        <div class="flex justify-end gap-3 pt-3 border-t border-[#262626]">
+          <button type="button" onclick="closeCreateInvoiceModal()"
+            class="px-4 py-2 rounded-xl bg-white/5 text-gray-300 text-xs">Cancel</button>
+          <button type="submit"
+            class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold">Finalize & Reserve
+            Number</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: INVOICE NUMBER CONFIGURATION SETTINGS -->
+  <div id="invoice-settings-modal"
+    class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-[#141414] border border-[#2e2e2e] rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <h3 class="text-base font-bold text-white mb-1">Invoice Number Configuration</h3>
+      <p class="text-xs text-gray-400 mb-4">Configure the prefix and starting sequence for future bills.</p>
+      <form onsubmit="handleSaveSeqConfig(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 mb-1">Invoice Prefix *</label>
+          <input id="cfg-prefix" type="text" value="BFG-INV-" required
+            class="w-full bg-[#1c1c1c] border border-[#333333] rounded-xl px-3 py-2 text-xs font-mono text-white">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1">Starting Sequence</label>
+            <input id="cfg-start" type="number" min="1" value="1" required
+              class="w-full bg-[#1c1c1c] border border-[#333333] rounded-xl px-3 py-2 text-xs text-white">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1">Digits (Padding)</label>
+            <input id="cfg-digits" type="number" min="1" max="8" value="4" required
+              class="w-full bg-[#1c1c1c] border border-[#333333] rounded-xl px-3 py-2 text-xs text-white">
+          </div>
+        </div>
+
+        <div class="p-3 bg-[#1c1c1c] border border-red-600/30 rounded-xl">
+          <span class="text-[10px] text-gray-500 uppercase font-bold">Live Preview:</span>
+          <p id="cfg-preview" class="text-lg font-mono font-black text-red-500 mt-0.5">BFG-INV-0001</p>
+        </div>
+
+        <div class="flex justify-end gap-3 pt-3 border-t border-[#262626]">
+          <button type="button" onclick="closeInvoiceSettingsModal()"
+            class="px-4 py-2 rounded-xl bg-white/5 text-gray-300 text-xs">Cancel</button>
+          <button type="submit"
+            class="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold">Save Format</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD COACH -->
+  <div id="add-coach-modal"
+    class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-[#141414] border border-[#2e2e2e] rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <h3 class="text-base font-bold text-white mb-1">Add Dynamic Coach</h3>
+      <p class="text-xs text-gray-400 mb-4">Generates Coach ID and temporary credentials.</p>
+      <form onsubmit="handleAddCoach(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 mb-1">Full Name *</label>
+          <input id="coach-name" type="text" required placeholder="e.g. Ramesh Velu"
+            class="w-full bg-[#1c1c1c] border border-[#333333] rounded-xl px-3 py-2 text-xs text-white">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1">Username *</label>
+            <input id="coach-user" type="text" required placeholder="coach.ramesh"
+              class="w-full bg-[#1c1c1c] border border-[#333333] rounded-xl px-3 py-2 text-xs text-white">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 mb-1">Specialization</label>
+            <input id="coach-spec" type="text" value="Fitness Trainer"
+              class="w-full bg-[#1c1c1c] border border-[#333333] rounded-xl px-3 py-2 text-xs text-white">
+          </div>
+        </div>
+        <div class="flex justify-end gap-3 pt-3 border-t border-[#262626]">
+          <button type="button" onclick="closeAddCoachModal()"
+            class="px-4 py-2 rounded-xl bg-white/5 text-gray-300 text-xs">Cancel</button>
+          <button type="submit"
+            class="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold">Create Coach</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: MOBILE LINK & QR CODE -->
+  <div id="mobile-link-modal"
+    class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="bg-[#141414] border border-[#2e2e2e] rounded-2xl max-w-sm w-full p-6 shadow-2xl text-center">
+      <div class="flex items-center justify-between pb-3 border-b border-[#262626] mb-4">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <i data-lucide="smartphone" class="w-4 h-4 text-red-500"></i>
+          <span>View on Mobile Phone</span>
+        </h3>
+        <button onclick="closeMobileLinkModal()" class="text-gray-400 hover:text-white text-sm">✕</button>
+      </div>
+
+      <p class="text-xs text-gray-400 mb-4">
+        Scan this QR code with your Android or iPhone camera, or type the URL in your mobile browser:
+      </p>
+
+      <!-- QR Code Image -->
+      <div class="p-3 bg-white rounded-xl inline-block shadow-lg mb-4">
+        <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=http://10.30.176.28:8080"
+          alt="BATTLE FITNESS Mobile QR Code" class="w-44 h-44 object-contain" />
+      </div>
+
+      <div class="bg-[#1c1c1c] p-3 rounded-xl border border-[#333333] mb-4 text-left">
+        <span class="text-[10px] text-gray-500 uppercase font-bold">Mobile Wi-Fi URL:</span>
+        <div class="flex items-center justify-between mt-0.5">
+          <span class="font-mono text-sm font-black text-red-400">http://10.30.176.28:8080</span>
+          <button onclick="copyMobileURL()"
+            class="px-2 py-1 rounded bg-white/10 hover:bg-white/20 text-[10px] font-bold text-white">Copy</button>
+        </div>
+      </div>
+
+      <div
+        class="text-[11px] text-gray-400 space-y-1 mb-4 text-left bg-[#181818] p-3 rounded-xl border border-[#292929]">
+        <p class="font-bold text-white">📱 Steps to Open:</p>
+        <p>1. Make sure your phone is connected to the same Wi-Fi.</p>
+        <p>2. Double-click <b>start_mobile_demo.bat</b> on your PC to start the server.</p>
+        <p>3. Scan this QR code or open <b>http://10.30.176.28:8080</b> on your phone.</p>
+        <p>4. Tap <b>"Add to Home screen"</b> in Chrome to test the Android PWA experience!</p>
+      </div>
+
+      <button onclick="closeMobileLinkModal()"
+        class="w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold">
+        Got it!
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: LOGIN / SWITCH USER -->
+  <div id="login-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="bg-[#141414] border border-[#2e2e2e] rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+      <div class="flex flex-col items-center text-center mb-5">
+        <div
+          class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-600 to-red-900 text-white font-black flex items-center justify-center text-base mb-2">
+          BF</div>
+        <h3 class="text-base font-bold text-white">Portal Authentication</h3>
+        <p class="text-xs text-gray-400">Select user or enter credentials</p>
+      </div>
+
+      <div class="space-y-2 mb-4">
+        <button onclick="switchUserFast('battle.owner', 'ManiMaran', 'Owner')"
+          class="w-full p-2.5 rounded-xl bg-[#1c1c1c] hover:bg-[#252525] border border-[#333333] text-left flex justify-between items-center text-xs">
+          <div>
+            <p class="font-bold text-white">ManiMaran</p>
+            <p class="text-[10px] text-red-400">battle.owner • Owner</p>
+          </div>
+          <span class="text-[10px] font-bold text-green-400">Switch</span>
+        </button>
+        <button onclick="switchUserFast('battle.creator', 'Dharunprasath', 'System Administrator')"
+          class="w-full p-2.5 rounded-xl bg-[#1c1c1c] hover:bg-[#252525] border border-[#333333] text-left flex justify-between items-center text-xs">
+          <div>
+            <p class="font-bold text-white">Dharunprasath</p>
+            <p class="text-[10px] text-red-400">battle.creator • System Admin</p>
+          </div>
+          <span class="text-[10px] font-bold text-green-400">Switch</span>
+        </button>
+      </div>
+
+      <button onclick="closeLoginModal()"
+        class="w-full py-2 rounded-xl bg-white/5 text-gray-400 text-xs font-semibold">Close</button>
+    </div>
+  </div>
+
+  <!-- APPLICATION DATA ENGINE & SCRIPT -->
+  <script>
+    // State Store
+    const DB_KEY = 'battle_fitness_db_v3';
+    const DEFAULT_PLANS = [
+      { id: 1, name: '1 Month General', months: 1, days: 30, fee: 1000, desc: 'Full Gym Access & Standard Workout' },
+      { id: 2, name: '1 Month General + Cardio', months: 1, days: 30, fee: 1500, desc: 'Gym Access + Dedicated Cardio Zone' },
+      { id: 3, name: 'Personal Training', months: 1, days: 30, fee: 2500, desc: '1-on-1 Dedicated Coach & Custom Diet' }
+    ];
+
+    let db = {
+      currentUser: { username: 'battle.owner', name: 'ManiMaran', role: 'Owner' },
+      logoUrl: '',
+      logoSize: 44,
+      websiteBg: '',
+      websiteBgOpacity: 0.75,
+      invoiceSeq: { prefix: 'BFG-INV-', starting: 1, current: 3, digits: 4 },
+      coaches: [
+        { id: 1, coach_id: 'COACH-001', name: 'Karthik Raja', username: 'coach.karthik', spec: 'Bodybuilding & Strength', is_blocked: false },
+        { id: 2, coach_id: 'COACH-002', name: 'Anitha S.', username: 'coach.anitha', spec: 'HIIT & Weight Loss', is_blocked: false }
+      ],
+      plans: DEFAULT_PLANS,
+      members: [
+        { id: 1, member_id: 'BFM-0001', name: 'Rajesh Kumar', mobile: '9876543210', plan: '1 Month General', expiry: '2026-12-18', fee: 1000, paid: 1000, balance: 0 },
+        { id: 2, member_id: 'BFM-0002', name: 'Priya Dharshini', mobile: '9123456780', plan: '1 Month General + Cardio', expiry: '2026-12-18', fee: 1500, paid: 1500, balance: 0 },
+        { id: 3, member_id: 'BFM-0003', name: 'Vigneshwaran M.', mobile: '9443322110', plan: 'Personal Training', expiry: '2026-12-18', fee: 2500, paid: 2000, balance: 500 }
+      ],
+      invoices: [
+        { id: 1, number: 'BFG-INV-0001', date: '2026-11-18', customer: 'Rajesh Kumar', member_code: 'BFM-0001', mobile: '9876543210', desc: 'Membership Registration: 1 Month General', total: 1000, paid: 1000, balance: 0, status: 'Fully Paid' },
+        { id: 2, number: 'BFG-INV-0002', date: '2026-11-18', customer: 'Priya Dharshini', member_code: 'BFM-0002', mobile: '9123456780', desc: 'Membership Registration: 1 Month General + Cardio', total: 1500, paid: 1500, balance: 0, status: 'Fully Paid' },
+        { id: 3, number: 'BFG-INV-0003', date: '2026-11-18', customer: 'Vigneshwaran M.', member_code: 'BFM-0003', mobile: '9443322110', desc: 'Membership Registration: Personal Training', total: 2500, paid: 2000, balance: 500, status: 'Partially Paid' }
+      ],
+      payments: [
+        { id: 1, number: 'PAY-20261118-0001', invoice_number: 'BFG-INV-0001', customer: 'Rajesh Kumar', amount: 1000, date: '2026-11-18', method: 'Cash' },
+        { id: 2, number: 'PAY-20261118-0002', invoice_number: 'BFG-INV-0002', customer: 'Priya Dharshini', amount: 1500, date: '2026-11-18', method: 'UPI' },
+        { id: 3, number: 'PAY-20261118-0003', invoice_number: 'BFG-INV-0003', customer: 'Vigneshwaran M.', amount: 2000, date: '2026-11-18', method: 'UPI' }
+      ],
+      aiHistory: [
+        { sender: 'agent', text: "Hello! I am **BATTLE AI GYM AGENT** for Battle Fitness, Kilvelur.\n\nI can register members, issue invoices, calculate balances, and execute database operations.\n\nTry clicking one of the quick chips above or type a command!", time: '12:00 PM' }
+      ]
+    };
+
+    // Load from local persistence if available, with plan migration guarantee
+    const saved = localStorage.getItem(DB_KEY);
+    if (saved) {
+      try { 
+        db = JSON.parse(saved);
+        if (!db.plans || db.plans.length !== 3 || db.plans[0].name !== '1 Month General') {
+          db.plans = DEFAULT_PLANS;
+        }
+      } catch (e) { }
+    } else {
+      // Check legacy storage
+      const legacySaved = localStorage.getItem('battle_fitness_db_store');
+      if (legacySaved) {
+        try {
+          db = JSON.parse(legacySaved);
+          db.plans = DEFAULT_PLANS;
+          localStorage.setItem(DB_KEY, JSON.stringify(db));
+        } catch (e) { }
+      }
+    }
+    function saveStore() {
+      localStorage.setItem(DB_KEY, JSON.stringify(db));
+    }
+
+    // Navigation
+    function navigate(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('bg-red-600/15', 'text-red-500', 'border', 'border-red-500/30');
+        btn.classList.add('text-gray-300');
+      });
+
+      const target = document.getElementById('tab-' + tabId);
+      if (target) target.classList.remove('hidden');
+
+      const activeBtn = document.querySelector(`.nav-btn[data-tab="${tabId}"]`);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-red-600/15', 'text-red-500', 'border', 'border-red-500/30');
+        activeBtn.classList.remove('text-gray-300');
+      }
+
+      if (tabId === 'dashboard') renderDashboard();
+      if (tabId === 'members') renderMembers();
+      if (tabId === 'billing') renderInvoices();
+      if (tabId === 'memberships') renderPlans();
+      if (tabId === 'coaches') renderCoaches();
+      if (tabId === 'ai') renderAIChat();
+      if (tabId === 'settings') renderSettings();
+    }
+
+    // Centralized Logo Renderer (Location #1 through #18)
+    function renderCentralLogo(containerId, isWhiteBg = false, size = null) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      const s = size || db.logoSize || 44;
+
+      if (db.logoUrl) {
+        el.innerHTML = `
+          <div class="flex items-center gap-3">
+            <img src="${db.logoUrl}" alt="BATTLE FITNESS Official Logo" style="height:${s}px; width:auto; max-height:70px;" class="object-contain" />
+          </div>`;
+      } else {
+        el.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <div class="${isWhiteBg ? 'bg-black text-white' : 'bg-gradient-to-br from-red-600 to-red-900 text-white'} flex items-center justify-center rounded-lg font-black" style="width:${Math.max(32, s * 0.85)}px; height:${Math.max(32, s * 0.85)}px; font-size:${Math.max(14, s * 0.42)}px;">BF</div>
+            <div class="flex flex-col leading-none">
+              <div class="flex items-center gap-1">
+                <span class="font-black ${isWhiteBg ? 'text-black' : 'text-white'}" style="font-size:${Math.max(16, s * 0.46)}px;">BATTLE</span>
+                <span class="font-black ${isWhiteBg ? 'text-gray-800' : 'text-red-600'}" style="font-size:${Math.max(16, s * 0.46)}px;">FITNESS</span>
+              </div>
+              <span class="text-[9px] tracking-widest font-semibold uppercase ${isWhiteBg ? 'text-gray-600' : 'text-gray-400'} mt-0.5">Kilvelur, Tamil Nadu</span>
+            </div>
+          </div>`;
+      }
+    }
+
+    // Dashboard View
+    function renderDashboard() {
+      document.getElementById('kpi-total-members').innerText = db.members.length;
+      document.getElementById('kpi-active-members').innerText = db.members.length;
+      const totalBilled = db.invoices.reduce((acc, i) => acc + i.total, 0);
+      const totalDue = db.invoices.reduce((acc, i) => acc + i.balance, 0);
+      document.getElementById('kpi-total-billed').innerText = '₹' + totalBilled.toLocaleString('en-IN');
+      document.getElementById('kpi-outstanding-balance').innerText = '₹' + totalDue.toLocaleString('en-IN');
+      document.getElementById('kpi-total-invoices').innerText = `${db.invoices.length} invoices issued`;
+
+      // Recent members
+      const mContainer = document.getElementById('dash-recent-members');
+      mContainer.innerHTML = db.members.slice(-4).reverse().map(m => `
+        <div class="flex items-center justify-between p-3 rounded-xl bg-[#181818] border border-[#262626]">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-red-600/20 text-red-500 font-bold text-xs flex items-center justify-center">${m.name.charAt(0)}</div>
+            <div><p class="text-xs font-bold text-white">${m.name}</p><p class="text-[10px] text-gray-500">${m.member_id} • ${m.mobile}</p></div>
+          </div>
+          <span class="text-xs font-bold text-red-400">${m.plan}</span>
+        </div>
+      `).join('');
+
+      // Recent payments
+      const pContainer = document.getElementById('dash-recent-payments');
+      pContainer.innerHTML = db.payments.slice(-4).reverse().map(p => `
+        <div class="flex items-center justify-between p-3 rounded-xl bg-[#181818] border border-[#262626]">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 font-bold text-xs flex items-center justify-center">₹</div>
+            <div><p class="text-xs font-bold text-white">${p.customer}</p><p class="text-[10px] text-gray-500">${p.invoice_number} • ${p.method}</p></div>
+          </div>
+          <span class="text-xs font-black text-emerald-400">+₹${p.amount}</span>
+        </div>
+      `).join('');
+    }
+
+    // Members View
+    function renderMembers() {
+      const tbody = document.getElementById('members-table-body');
+      const cards = document.getElementById('members-mobile-cards');
+
+      if (tbody) {
+        tbody.innerHTML = db.members.map(m => `
+          <tr class="hover:bg-white/[0.02]">
+            <td class="py-3 px-4"><p class="font-bold text-white text-sm">${m.name}</p><p class="text-[10px] text-red-400 font-mono font-bold">${m.member_id}</p></td>
+            <td class="py-3 px-4 font-mono">${m.mobile}</td>
+            <td class="py-3 px-4"><span class="font-medium text-gray-200">${m.plan}</span></td>
+            <td class="py-3 px-4"><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-green-950 text-green-400 border border-green-800">${m.expiry}</span></td>
+            <td class="py-3 px-4">${m.balance > 0 ? `<span class="text-red-500 font-bold">₹${m.balance} Due</span>` : `<span class="text-emerald-400 font-bold">Paid</span>`}</td>
+            <td class="py-3 px-4 text-right">
+              <button onclick="quickInvoiceForMember(${m.id})" class="px-2 py-1 rounded-lg bg-red-600/20 text-red-400 hover:bg-red-600 hover:text-white font-bold text-xs">Bill</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      if (cards) {
+        cards.innerHTML = db.members.map(m => `
+          <div class="mobile-member-card p-3 rounded-xl bg-[#151515] border border-[#262626] shadow-sm space-y-2">
+            <div class="flex items-start justify-between">
+              <div>
+                <p class="font-bold text-white text-sm">${m.name}</p>
+                <p class="text-[10px] font-mono font-bold text-red-400 mt-0.5">${m.member_id} • 📞 ${m.mobile}</p>
+              </div>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold ${m.balance > 0 ? 'bg-red-950 text-red-400 border border-red-800' : 'bg-green-950 text-green-400 border border-green-800'}">
+                ${m.balance > 0 ? `₹${m.balance} Due` : 'Paid'}
+              </span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 text-[11px] bg-[#1a1a1a] p-2 rounded-lg border border-[#242424]">
+              <div><span class="text-gray-500 block text-[9px] uppercase font-bold">Plan</span><span class="font-bold text-gray-200">${m.plan}</span></div>
+              <div><span class="text-gray-500 block text-[9px] uppercase font-bold">Expiry</span><span class="font-mono text-emerald-400 font-bold">${m.expiry}</span></div>
+            </div>
+
+            <!-- ALL OPTIONS APPEAR IN BOTTOM OF THE TABLE ITEM -->
+            <div class="pt-2 border-t border-[#222222] flex items-center justify-between gap-1.5">
+              <span class="text-[10px] uppercase font-bold text-gray-500">Options:</span>
+              <div class="flex items-center gap-1.5">
+                <button onclick="quickInvoiceForMember(${m.id})" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-[11px] flex items-center gap-1 shadow-sm">
+                  <i data-lucide="receipt" class="w-3 h-3"></i><span>Bill</span>
+                </button>
+                <button onclick="window.open('https://api.whatsapp.com/send?phone=91${m.mobile}&text=' + encodeURIComponent('Hello ${m.name}, greetings from BATTLE FITNESS gym, Kilvelur! Plan: ${m.plan}, Valid until: ${m.expiry}.'), '_blank')" class="px-2.5 py-1 rounded-lg bg-green-600/20 hover:bg-green-600 hover:text-white text-green-400 font-bold text-[11px] flex items-center gap-1">
+                  <i data-lucide="message-square" class="w-3 h-3"></i><span>WhatsApp</span>
+                </button>
+                <button onclick="navigate('memberships')" class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-gray-300 font-semibold text-[11px] flex items-center gap-1">
+                  <i data-lucide="refresh-cw" class="w-3 h-3"></i><span>Renew</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function filterMembers() {
+      const q = document.getElementById('member-search-input').value.toLowerCase();
+      document.querySelectorAll('#members-table-body tr').forEach(row => {
+        row.style.display = row.innerText.toLowerCase().includes(q) ? '' : 'none';
+      });
+      document.querySelectorAll('#members-mobile-cards .mobile-member-card').forEach(card => {
+        card.style.display = card.innerText.toLowerCase().includes(q) ? '' : 'none';
+      });
+    }
+
+    // Invoices View
+    let currentInvFilter = 'All';
+    function renderInvoices() {
+      const tbody = document.getElementById('invoices-table-body');
+      const cards = document.getElementById('invoices-mobile-cards');
+      const filtered = db.invoices.filter(i => currentInvFilter === 'All' || i.status === currentInvFilter);
+
+      if (tbody) {
+        tbody.innerHTML = filtered.map(inv => `
+          <tr class="hover:bg-white/[0.02]">
+            <td class="py-3 px-4"><p class="font-mono font-bold text-white">${inv.number}</p><p class="text-[10px] text-gray-500">${inv.date}</p></td>
+            <td class="py-3 px-4"><p class="font-bold text-white">${inv.customer}</p><p class="text-[10px] text-gray-500">${inv.member_code} • ${inv.mobile}</p></td>
+            <td class="py-3 px-4 font-bold text-white">₹${inv.total.toFixed(2)}</td>
+            <td class="py-3 px-4 text-emerald-400 font-bold">₹${inv.paid.toFixed(2)}</td>
+            <td class="py-3 px-4 font-black ${inv.balance > 0 ? 'text-red-500' : 'text-gray-400'}">₹${inv.balance.toFixed(2)}</td>
+            <td class="py-3 px-4">
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold ${inv.status === 'Fully Paid' ? 'bg-green-950 text-green-400 border border-green-800' : 'bg-red-950 text-red-400 border border-red-800'}">
+                ${inv.status}
+              </span>
+            </td>
+            <td class="py-3 px-4 text-right space-x-1.5">
+              ${inv.balance > 0 ? `<button onclick="recordQuickPayment(${inv.id})" class="px-2 py-1 rounded bg-emerald-600/20 text-emerald-400 font-bold hover:bg-emerald-600 hover:text-white text-xs">Pay</button>` : ''}
+              <button onclick="viewInvoiceDetail(${inv.id})" class="px-2 py-1 rounded bg-white/5 hover:bg-white/10 text-gray-300 font-semibold text-xs">View / Print</button>
+              <button onclick="openStandaloneBillWindow(${inv.id})" class="px-2 py-1 rounded bg-blue-600/20 text-blue-400 font-semibold text-xs">Bill Tab</button>
+              <button onclick="shareInvoiceWhatsApp(${inv.id})" class="p-1.5 rounded bg-green-500/10 text-green-400 hover:bg-green-500/20 text-xs">📱</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      if (cards) {
+        cards.innerHTML = filtered.map(inv => `
+          <div class="mobile-invoice-card p-3 rounded-xl bg-[#151515] border border-[#262626] shadow-sm space-y-2">
+            <div class="flex items-start justify-between">
+              <div>
+                <p class="font-mono font-bold text-white text-xs tracking-wider text-red-400">${inv.number}</p>
+                <p class="font-bold text-white text-sm mt-0.5">${inv.customer}</p>
+                <p class="text-[10px] text-gray-500">${inv.member_code} • 📱 ${inv.mobile} • 📅 ${inv.date}</p>
+              </div>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold ${inv.status === 'Fully Paid' ? 'bg-green-950 text-green-400 border border-green-800' : 'bg-red-950 text-red-400 border border-red-800'}">
+                ${inv.status}
+              </span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1.5 text-center bg-[#181818] p-2 rounded-lg border border-[#262626]">
+              <div>
+                <span class="text-gray-500 block text-[9px] uppercase font-bold">Total</span>
+                <span class="font-bold text-white text-xs">₹${inv.total}</span>
+              </div>
+              <div>
+                <span class="text-gray-500 block text-[9px] uppercase font-bold">Paid</span>
+                <span class="font-bold text-emerald-400 text-xs">₹${inv.paid}</span>
+              </div>
+              <div>
+                <span class="text-gray-500 block text-[9px] uppercase font-bold">Due</span>
+                <span class="font-bold ${inv.balance > 0 ? 'text-red-400' : 'text-gray-400'} text-xs">₹${inv.balance}</span>
+              </div>
+            </div>
+
+            <!-- ALL OPTIONS APPEAR IN BOTTOM OF THE TABLE ITEM -->
+            <div class="pt-2 border-t border-[#222222] flex flex-wrap items-center justify-between gap-1.5">
+              <span class="text-[10px] uppercase font-bold text-gray-500">Actions:</span>
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${inv.balance > 0 ? `<button onclick="recordQuickPayment(${inv.id})" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] flex items-center gap-1 shadow-sm"><i data-lucide="check" class="w-3 h-3"></i><span>Pay</span></button>` : ''}
+                <button onclick="viewInvoiceDetail(${inv.id})" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-[11px] flex items-center gap-1">
+                  <i data-lucide="file-text" class="w-3 h-3"></i><span>Bill</span>
+                </button>
+                <button onclick="openStandaloneBillWindow(${inv.id})" class="px-2 py-1 rounded-lg bg-blue-600/20 text-blue-300 font-bold text-[11px] flex items-center gap-1">
+                  <i data-lucide="external-link" class="w-3 h-3"></i><span>Tab</span>
+                </button>
+                <button onclick="shareInvoiceWhatsApp(${inv.id})" class="px-2 py-1 rounded-lg bg-green-600/20 text-green-400 hover:bg-green-600 hover:text-white font-bold text-[11px] flex items-center gap-1">
+                  <i data-lucide="share-2" class="w-3 h-3"></i><span>WhatsApp</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function filterInvoicesByStatus(status) {
+      currentInvFilter = status;
+      document.querySelectorAll('.inv-filter-btn').forEach(btn => {
+        if (btn.getAttribute('data-status') === status) {
+          btn.classList.add('bg-red-600', 'text-white');
+          btn.classList.remove('text-gray-400');
+        } else {
+          btn.classList.remove('bg-red-600', 'text-white');
+          btn.classList.add('text-gray-400');
+        }
+      });
+      renderInvoices();
+    }
+
+    // Format & Next Invoice Number Generator
+    function getNextInvoiceNumber() {
+      const nextNum = db.invoiceSeq.current + 1;
+      return db.invoiceSeq.prefix + String(nextNum).padStart(db.invoiceSeq.digits, '0');
+    }
+
+    // Create Invoice Modal
+    function openCreateInvoiceModal(preselectedMemberId = null) {
+      document.getElementById('create-invoice-modal').classList.remove('hidden');
+      document.getElementById('create-invoice-modal').classList.add('flex');
+      document.getElementById('next-inv-badge').innerText = 'Next: ' + getNextInvoiceNumber();
+
+      const sel = document.getElementById('inv-member-select');
+      sel.innerHTML = db.members.map(m => `
+        <option value="${m.id}" ${m.id === preselectedMemberId ? 'selected' : ''}>${m.name} (${m.member_id}) - ${m.mobile}</option>
+      `).join('');
+      calcInvModalBalance();
+    }
+    function closeCreateInvoiceModal() {
+      document.getElementById('create-invoice-modal').classList.add('hidden');
+      document.getElementById('create-invoice-modal').classList.remove('flex');
+    }
+    function calcInvModalBalance() {
+      const sub = parseFloat(document.getElementById('inv-subtotal').value) || 0;
+      const paid = parseFloat(document.getElementById('inv-paid').value) || 0;
+      const bal = Math.max(0, sub - paid);
+      document.getElementById('inv-calc-balance').innerText = '₹' + bal.toFixed(2);
+    }
+    function handleCreateInvoice(e) {
+      e.preventDefault();
+      const memberId = parseInt(document.getElementById('inv-member-select').value);
+      const member = db.members.find(m => m.id === memberId);
+      const desc = document.getElementById('inv-desc').value;
+      const sub = parseFloat(document.getElementById('inv-subtotal').value) || 0;
+      const paid = parseFloat(document.getElementById('inv-paid').value) || 0;
+      const bal = Math.max(0, sub - paid);
+
+      db.invoiceSeq.current += 1;
+      const invNum = db.invoiceSeq.prefix + String(db.invoiceSeq.current).padStart(db.invoiceSeq.digits, '0');
+
+      const inv = {
+        id: db.invoices.length + 1,
+        number: invNum,
+        date: new Date().toISOString().slice(0, 10),
+        customer: member.name,
+        member_code: member.member_id,
+        mobile: member.mobile,
+        desc: desc,
+        total: sub,
+        paid: paid,
+        balance: bal,
+        status: bal === 0 ? 'Fully Paid' : (paid > 0 ? 'Partially Paid' : 'Unpaid')
+      };
+      db.invoices.unshift(inv);
+      if (paid > 0) {
+        db.payments.unshift({
+          id: db.payments.length + 1,
+          number: 'PAY-' + Date.now().toString().slice(-6),
+          invoice_number: invNum,
+          customer: member.name,
+          amount: paid,
+          date: inv.date,
+          method: 'Cash'
+        });
+      }
+      saveStore();
+      closeCreateInvoiceModal();
+      renderInvoices();
+      viewInvoiceDetail(inv.id);
+    }
+
+    // View Invoice Modal
+    let activeViewingInv = null;
+    function viewInvoiceDetail(invId) {
+      const inv = db.invoices.find(i => i.id === invId);
+      if (!inv) return;
+      activeViewingInv = inv;
+      renderCentralLogo('inv-header-logo', true, 44);
+      document.getElementById('inv-view-number').innerText = inv.number;
+      document.getElementById('inv-view-date').innerText = 'Date: ' + inv.date;
+      document.getElementById('inv-view-customer').innerText = inv.customer;
+      document.getElementById('inv-view-membercode').innerText = 'Member ID: ' + inv.member_code;
+      document.getElementById('inv-view-phone').innerText = 'Phone: ' + inv.mobile;
+      document.getElementById('inv-view-desc').innerText = inv.desc;
+      document.getElementById('inv-view-subtotal').innerText = '₹' + inv.total.toFixed(2);
+      document.getElementById('inv-view-total').innerText = '₹' + inv.total.toFixed(2);
+      document.getElementById('inv-view-paid').innerText = '₹' + inv.paid.toFixed(2);
+      document.getElementById('inv-view-balance').innerText = '₹' + inv.balance.toFixed(2);
+      document.getElementById('inv-view-status').innerText = 'STATUS: ' + inv.status.toUpperCase();
+
+      document.getElementById('invoice-viewer-modal').classList.remove('hidden');
+      document.getElementById('invoice-viewer-modal').classList.add('flex');
+    }
+    function closeInvoiceViewer() {
+      document.getElementById('invoice-viewer-modal').classList.add('hidden');
+      document.getElementById('invoice-viewer-modal').classList.remove('flex');
+    }
+    function setInvoicePrintFormat(fmt) {
+      const printable = document.getElementById('printable-invoice');
+      if (fmt === 'thermal') {
+        printable.classList.add('max-w-sm', 'mx-auto', 'font-mono');
+        document.getElementById('fmt-thermal-btn').classList.add('bg-red-600', 'text-white');
+        document.getElementById('fmt-thermal-btn').classList.remove('text-gray-400');
+        document.getElementById('fmt-a4-btn').classList.remove('bg-red-600', 'text-white');
+        document.getElementById('fmt-a4-btn').classList.add('text-gray-400');
+      } else {
+        printable.classList.remove('max-w-sm', 'mx-auto', 'font-mono');
+        document.getElementById('fmt-a4-btn').classList.add('bg-red-600', 'text-white');
+        document.getElementById('fmt-a4-btn').classList.remove('text-gray-400');
+        document.getElementById('fmt-thermal-btn').classList.remove('bg-red-600', 'text-white');
+        document.getElementById('fmt-thermal-btn').classList.add('text-gray-400');
+      }
+    }
+    function openStandaloneBillWindow(invId = null) {
+      const inv = invId ? db.invoices.find(i => i.id === invId) : (activeViewingInv || db.invoices[0]);
+      if (!inv) return;
+      const w = window.open('', '_blank');
+      if (!w) {
+        alert('Popup window was blocked by your browser. Please allow popups for localhost to view the standalone bill.');
+        return;
+      }
+      const isPaid = inv.status === 'Fully Paid';
+      const statusColor = isPaid ? '#15803d' : '#b91c1c';
+      const statusBg = isPaid ? '#dcfce7' : '#fee2e2';
+      const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BATTLE FITNESS — Invoice ${inv.number}</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0a0a0a; color: #111; padding: 16px; display: flex; justify-content: center; }
+    .bill-wrapper { max-width: 580px; width: 100%; background: #ffffff; border-radius: 16px; padding: 28px; box-shadow: 0 20px 45px rgba(0,0,0,0.6); }
+    .header { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 14px; border-bottom: 2px solid #dc2626; margin-bottom: 16px; }
+    .gym-name { font-size: 22px; font-weight: 900; color: #dc2626; letter-spacing: -0.5px; }
+    .gym-sub { font-size: 11px; color: #555; text-transform: uppercase; font-weight: 700; margin-top: 2px; }
+    .inv-tag { text-align: right; }
+    .inv-title { font-size: 18px; font-weight: 900; text-transform: uppercase; color: #111; }
+    .inv-num { font-family: monospace; font-size: 14px; font-weight: 700; color: #dc2626; }
+    .inv-date { font-size: 11px; color: #666; margin-top: 2px; }
+    .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; margin-bottom: 16px; font-size: 12px; }
+    .meta-col p { margin-bottom: 3px; }
+    .meta-label { font-size: 10px; text-transform: uppercase; font-weight: 700; color: #6b7280; }
+    .meta-val { font-weight: 700; color: #111; }
+    .items-table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 12px; }
+    .items-table th { background: #111; color: #fff; padding: 8px 10px; text-align: left; font-size: 11px; text-transform: uppercase; }
+    .items-table td { padding: 10px; border-bottom: 1px solid #e5e7eb; }
+    .totals-box { margin-left: auto; width: 240px; margin-bottom: 18px; font-size: 13px; }
+    .totals-row { display: flex; justify-content: space-between; padding: 4px 0; }
+    .totals-total { font-weight: 900; font-size: 15px; border-top: 2px solid #111; padding-top: 6px; }
+    .totals-paid { color: #16a34a; font-weight: 700; }
+    .totals-bal { color: #dc2626; font-weight: 900; border-top: 1px dashed #d1d5db; padding-top: 4px; }
+    .stamp-box { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: #f3f4f6; border-radius: 10px; border-left: 4px solid #dc2626; margin-bottom: 16px; }
+    .stamp-status { padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 900; text-transform: uppercase; background: ${statusBg}; color: ${statusColor}; border: 1px solid ${statusColor}; }
+    .actions { display: flex; gap: 8px; justify-content: center; margin-top: 16px; }
+    .btn { padding: 10px 16px; border-radius: 8px; font-weight: 700; font-size: 12px; border: none; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-print { background: #dc2626; color: #fff; }
+    .btn-whatsapp { background: #16a34a; color: #fff; }
+    .btn-close { background: #e5e7eb; color: #374151; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .bill-wrapper { box-shadow: none; border-radius: 0; padding: 0; max-width: 100%; }
+      .actions { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bill-wrapper">
+    <div class="header">
+      <div>
+        <div class="gym-name">BATTLE FITNESS</div>
+        <div class="gym-sub">Kilvelur, Tamil Nadu, India • Ph: +91 94433 22110</div>
+        <div style="font-size: 10px; color: #888; margin-top: 2px;">Official Tax Invoice & Membership Receipt</div>
+      </div>
+      <div class="inv-tag">
+        <div class="inv-title">TAX INVOICE</div>
+        <div class="inv-num">${inv.number}</div>
+        <div class="inv-date">Date: ${inv.date}</div>
+      </div>
+    </div>
+
+    <div class="meta-grid">
+      <div class="meta-col">
+        <p class="meta-label">Billed To (Member)</p>
+        <p class="meta-val" style="font-size: 14px;">${inv.customer}</p>
+        <p><span class="meta-label">Member ID:</span> <span class="meta-val">${inv.member_code}</span></p>
+        <p><span class="meta-label">Mobile:</span> <span class="meta-val">+91 ${inv.mobile}</span></p>
+      </div>
+      <div class="meta-col" style="text-align: right;">
+        <p class="meta-label">Gym Facility</p>
+        <p class="meta-val">BATTLE FITNESS MAIN</p>
+        <p>Kilvelur, Tamil Nadu</p>
+        <p><span class="meta-label">State:</span> <span class="meta-val">Tamil Nadu (33)</span></p>
+      </div>
+    </div>
+
+    <table class="items-table">
+      <thead>
+        <tr>
+          <th>Sl</th>
+          <th>Description & Plan Particulars</th>
+          <th style="text-align: right;">Amount (₹)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="font-weight: 700;">01</td>
+          <td>
+            <div style="font-weight: 700; color: #111;">${inv.desc}</div>
+            <div style="font-size: 10px; color: #666; margin-top: 2px;">Gym Workout Access, Cardio Zone & Personal Training Support</div>
+          </td>
+          <td style="text-align: right; font-weight: 700; font-family: monospace; font-size: 13px;">₹${inv.total.toFixed(2)}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="totals-box">
+      <div class="totals-row">
+        <span>Subtotal:</span>
+        <span style="font-family: monospace;">₹${inv.total.toFixed(2)}</span>
+      </div>
+      <div class="totals-row totals-total">
+        <span>Total Payable:</span>
+        <span style="font-family: monospace; color: #dc2626;">₹${inv.total.toFixed(2)}</span>
+      </div>
+      <div class="totals-row totals-paid">
+        <span>Amount Paid:</span>
+        <span style="font-family: monospace;">₹${inv.paid.toFixed(2)}</span>
+      </div>
+      <div class="totals-row totals-bal">
+        <span>Balance Due:</span>
+        <span style="font-family: monospace;">₹${inv.balance.toFixed(2)}</span>
+      </div>
+    </div>
+
+    <div class="stamp-box">
+      <div>
+        <div style="font-size: 10px; text-transform: uppercase; color: #6b7280; font-weight: 700;">Payment & Verification Status</div>
+        <div style="font-size: 11px; font-weight: 700; margin-top: 2px;">Verified Digital Receipt • BATTLE FITNESS Gym</div>
+      </div>
+      <div class="stamp-status">${inv.status}</div>
+    </div>
+
+    <div style="text-align: center; font-size: 11px; color: #777; border-top: 1px dashed #e5e7eb; padding-top: 12px;">
+      Thank you for training with BATTLE FITNESS, Kilvelur!<br>
+      <i>Valid for gym admission and membership records.</i>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-print" onclick="window.print()">🖨️ Print Bill / Save PDF</button>
+      <button class="btn btn-close" onclick="window.close()">Close</button>
+    </div>
+  </div>
+</body>
+</html>`;
+      w.document.open();
+      w.document.write(html);
+      w.document.close();
+    }
+
+    function shareInvoiceWhatsApp(invId) {
+      const inv = db.invoices.find(i => i.id === invId);
+      if (!inv) return;
+      const statusIcon = inv.status === 'Fully Paid' ? '✅' : '⚠️';
+      const msg = 
+`╔══════════════════════════════════════╗
+║        🏋️  BATTLE FITNESS  🏋️         ║
+║     Kilvelur, Tamil Nadu, India      ║
+║      OFFICIAL TAX INVOICE BILL       ║
+╠══════════════════════════════════════╣
+  INVOICE #   : ${inv.number}
+  DATE        : ${inv.date}
+  MEMBER ID   : ${inv.member_code}
+  CUSTOMER    : ${inv.customer}
+  PHONE       : +91 ${inv.mobile}
+╠══════════════════════════════════════╣
+  PLAN / ITEM PARTICULARS:
+  ${inv.desc}
+──────────────────────────────────────
+  TOTAL PAYABLE    : ₹${inv.total.toFixed(2)}
+  AMOUNT RECEIVED  : ₹${inv.paid.toFixed(2)}
+  BALANCE DUE      : ₹${inv.balance.toFixed(2)}
+╠══════════════════════════════════════╣
+  PAYMENT STATUS: ${statusIcon} [ ${inv.status.toUpperCase()} ]
+╚══════════════════════════════════════╝
+✨ Official Digital Gym Receipt
+Location: Kilvelur, Tamil Nadu | Ph: +91 94433 22110`;
+      const phone = inv.mobile.length === 10 ? '91' + inv.mobile : inv.mobile;
+      window.open(`https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(msg)}`, '_blank');
+    }
+    function shareCurrentInvoiceWhatsApp() {
+      if (activeViewingInv) shareInvoiceWhatsApp(activeViewingInv.id);
+    }
+
+    // Quick Payment
+    function recordQuickPayment(invId) {
+      const inv = db.invoices.find(i => i.id === invId);
+      if (!inv) return;
+      const amtStr = prompt(`Record payment for invoice ${inv.number} (Current Due: ₹${inv.balance}):`, inv.balance);
+      if (!amtStr) return;
+      const amt = parseFloat(amtStr);
+      if (isNaN(amt) || amt <= 0) return alert('Invalid amount');
+
+      inv.paid += amt;
+      inv.balance = Math.max(0, inv.total - inv.paid);
+      inv.status = inv.balance === 0 ? 'Fully Paid' : 'Partially Paid';
+
+      db.payments.unshift({
+        id: db.payments.length + 1,
+        number: 'PAY-' + Date.now().toString().slice(-6),
+        invoice_number: inv.number,
+        customer: inv.customer,
+        amount: amt,
+        date: new Date().toISOString().slice(0, 10),
+        method: 'Cash'
+      });
+      saveStore();
+      renderInvoices();
+      renderDashboard();
+    }
+
+    // Add Member Modal
+    function openAddMemberModal() {
+      document.getElementById('add-member-modal').classList.remove('hidden');
+      document.getElementById('add-member-modal').classList.add('flex');
+    }
+    function closeAddMemberModal() {
+      document.getElementById('add-member-modal').classList.add('hidden');
+      document.getElementById('add-member-modal').classList.remove('flex');
+    }
+    function updateMemFee() {
+      const [name, fee] = document.getElementById('mem-plan').value.split('|');
+      document.getElementById('mem-fee').value = fee;
+      document.getElementById('mem-paid').value = fee;
+    }
+    function handleAddMember(e) {
+      e.preventDefault();
+      const name = document.getElementById('mem-name').value;
+      const mobile = document.getElementById('mem-mobile').value;
+      const [planName, feeStr, daysStr] = document.getElementById('mem-plan').value.split('|');
+      const fee = parseFloat(document.getElementById('mem-fee').value) || 1500;
+      const paid = parseFloat(document.getElementById('mem-paid').value) || 0;
+      const days = parseInt(daysStr) || 30;
+
+      // Duplicate check
+      if (db.members.some(m => m.mobile === mobile)) {
+        return alert(`Member with mobile ${mobile} already exists!`);
+      }
+
+      const count = db.members.length + 1;
+      const mId = 'BFM-' + String(count).padStart(4, '0');
+      const expDate = new Date();
+      expDate.setDate(expDate.getDate() + days);
+
+      const newMem = {
+        id: count,
+        member_id: mId,
+        name: name,
+        mobile: mobile,
+        plan: planName,
+        expiry: expDate.toISOString().slice(0, 10),
+        fee: fee,
+        paid: paid,
+        balance: Math.max(0, fee - paid)
+      };
+      db.members.unshift(newMem);
+
+      // Auto generate invoice
+      db.invoiceSeq.current += 1;
+      const invNum = db.invoiceSeq.prefix + String(db.invoiceSeq.current).padStart(db.invoiceSeq.digits, '0');
+      const newInv = {
+        id: db.invoices.length + 1,
+        number: invNum,
+        date: new Date().toISOString().slice(0, 10),
+        customer: name,
+        member_code: mId,
+        mobile: mobile,
+        desc: `Membership Registration: ${planName}`,
+        total: fee,
+        paid: paid,
+        balance: Math.max(0, fee - paid),
+        status: (fee - paid) === 0 ? 'Fully Paid' : 'Partially Paid'
+      };
+      db.invoices.unshift(newInv);
+      if (paid > 0) {
+        db.payments.unshift({
+          id: db.payments.length + 1,
+          number: 'PAY-' + Date.now().toString().slice(-6),
+          invoice_number: invNum,
+          customer: name,
+          amount: paid,
+          date: new Date().toISOString().slice(0, 10),
+          method: 'Cash'
+        });
+      }
+
+      saveStore();
+      closeAddMemberModal();
+      renderMembers();
+      renderDashboard();
+      renderInvoices();
+      // Automatically open the official bill in formatted receipt view!
+      viewInvoiceDetail(newInv.id);
+    }
+
+    // CSV Export
+    function exportMembersCSV() {
+      let csv = 'Member ID,Name,Mobile,Active Plan,Expiry Date,Fee,Paid,Balance\n';
+      db.members.forEach(m => {
+        csv += `${m.member_id},"${m.name}",${m.mobile},${m.plan},${m.expiry},${m.fee},${m.paid},${m.balance}\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `battle_fitness_members_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    }
+
+    // Plans & Renewals View
+    function renderPlans() {
+      const grid = document.getElementById('plans-grid');
+      grid.innerHTML = db.plans.map(p => `
+        <div class="p-5 rounded-2xl bg-[#121212] border border-[#222222] hover:border-red-600/40 transition">
+          <span class="text-xs font-bold uppercase text-red-500">${p.months} Month(s)</span>
+          <h3 class="text-lg font-black text-white mt-1">${p.name}</h3>
+          <p class="text-xs text-gray-400 mt-1">${p.desc}</p>
+          <div class="mt-4 pt-3 border-t border-[#262626] flex justify-between items-baseline">
+            <span class="text-2xl font-black text-white">₹${p.fee}</span>
+            <span class="text-[10px] text-gray-500 font-semibold uppercase">Standard</span>
+          </div>
+        </div>
+      `).join('');
+
+      // Populate renewal select
+      const memSel = document.getElementById('renew-member-select');
+      memSel.innerHTML = db.members.map(m => `
+        <option value="${m.id}">${m.name} (${m.member_id}) - ${m.plan}</option>
+      `).join('');
+
+      const planSel = document.getElementById('renew-plan-select');
+      planSel.innerHTML = db.plans.map(p => `
+        <option value="${p.id}">${p.name} - ₹${p.fee}</option>
+      `).join('');
+      updateRenewPlanDetails();
+    }
+    function updateRenewPlanDetails() {
+      const planId = parseInt(document.getElementById('renew-plan-select').value);
+      const p = db.plans.find(x => x.id === planId);
+      if (p) {
+        document.getElementById('renew-fee').value = p.fee;
+        document.getElementById('renew-paid').value = p.fee;
+      }
+    }
+    function handleRenewMembership(e) {
+      e.preventDefault();
+      const memId = parseInt(document.getElementById('renew-member-select').value);
+      const planId = parseInt(document.getElementById('renew-plan-select').value);
+      const member = db.members.find(m => m.id === memId);
+      const plan = db.plans.find(p => p.id === planId);
+      const fee = parseFloat(document.getElementById('renew-fee').value) || plan.fee;
+      const paid = parseFloat(document.getElementById('renew-paid').value) || 0;
+
+      // Extend expiry date
+      const currExp = new Date(member.expiry);
+      const now = new Date();
+      const baseDate = currExp > now ? currExp : now;
+      baseDate.setDate(baseDate.getDate() + plan.days);
+      member.expiry = baseDate.toISOString().slice(0, 10);
+      member.plan = plan.name;
+
+      // Generate invoice
+      db.invoiceSeq.current += 1;
+      const invNum = db.invoiceSeq.prefix + String(db.invoiceSeq.current).padStart(db.invoiceSeq.digits, '0');
+      const inv = {
+        id: db.invoices.length + 1,
+        number: invNum,
+        date: new Date().toISOString().slice(0, 10),
+        customer: member.name,
+        member_code: member.member_id,
+        mobile: member.mobile,
+        desc: `Membership Renewal: ${plan.name}`,
+        total: fee,
+        paid: paid,
+        balance: Math.max(0, fee - paid),
+        status: (fee - paid) === 0 ? 'Fully Paid' : 'Partially Paid'
+      };
+      db.invoices.unshift(inv);
+      if (paid > 0) {
+        db.payments.unshift({
+          id: db.payments.length + 1,
+          number: 'PAY-' + Date.now().toString().slice(-6),
+          invoice_number: invNum,
+          customer: member.name,
+          amount: paid,
+          date: inv.date,
+          method: 'Cash'
+        });
+      }
+      saveStore();
+      renderInvoices();
+      renderDashboard();
+      // Automatically open the official bill in formatted receipt view!
+      viewInvoiceDetail(inv.id);
+    }
+
+    // Coaches View
+    function renderCoaches() {
+      const tbody = document.getElementById('coaches-table-body');
+      const cards = document.getElementById('coaches-mobile-cards');
+
+      if (tbody) {
+        tbody.innerHTML = db.coaches.map(c => `
+          <tr class="hover:bg-white/[0.02]">
+            <td class="py-3 px-4"><p class="font-bold text-white text-sm">${c.name}</p><p class="text-[10px] text-red-400 font-mono font-bold">${c.coach_id} • ${c.spec}</p></td>
+            <td class="py-3 px-4 font-mono">@${c.username}</td>
+            <td class="py-3 px-4 text-gray-400">Kilvelur Staff</td>
+            <td class="py-3 px-4">
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold ${c.is_blocked ? 'bg-red-950 text-red-400 border border-red-800' : 'bg-green-950 text-green-400 border border-green-800'}">
+                ${c.is_blocked ? 'Blocked' : 'Active'}
+              </span>
+            </td>
+            <td class="py-3 px-4"><span class="px-2 py-1 rounded bg-[#1e1e1e] text-gray-300 text-xs">5 permissions</span></td>
+            <td class="py-3 px-4 text-right space-x-1.5">
+              <button onclick="toggleCoachBlock(${c.id})" class="px-2.5 py-1 rounded text-xs font-bold ${c.is_blocked ? 'bg-green-600/20 text-green-400 hover:bg-green-600 hover:text-white' : 'bg-red-600/20 text-red-400 hover:bg-red-600 hover:text-white'}">
+                ${c.is_blocked ? 'Unblock' : 'Block (Revoke)'}
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      if (cards) {
+        cards.innerHTML = db.coaches.map(c => `
+          <div class="p-3 rounded-xl bg-[#151515] border border-[#262626] shadow-sm space-y-2">
+            <div class="flex items-start justify-between">
+              <div>
+                <p class="font-bold text-white text-sm">${c.name}</p>
+                <p class="text-[10px] font-mono font-bold text-red-400 mt-0.5">${c.coach_id} • ${c.spec}</p>
+                <p class="text-[11px] text-gray-400 font-mono mt-0.5">@${c.username}</p>
+              </div>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold ${c.is_blocked ? 'bg-red-950 text-red-400 border border-red-800' : 'bg-green-950 text-green-400 border border-green-800'}">
+                ${c.is_blocked ? 'Blocked' : 'Active'}
+              </span>
+            </div>
+
+            <!-- ALL OPTIONS APPEAR IN BOTTOM OF THE TABLE ITEM -->
+            <div class="pt-2 border-t border-[#222222] flex items-center justify-between gap-1.5">
+              <span class="text-[10px] text-gray-400 font-medium">Permissions: 5 Access Roles</span>
+              <div class="flex items-center gap-1.5">
+                <button onclick="toggleCoachBlock(${c.id})" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${c.is_blocked ? 'bg-green-600/20 text-green-400 hover:bg-green-600 hover:text-white' : 'bg-red-600/20 text-red-400 hover:bg-red-600 hover:text-white'}">
+                  ${c.is_blocked ? 'Unblock Access' : 'Block (Revoke)'}
+                </button>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      if (window.lucide) lucide.createIcons();
+    }
+    function toggleCoachBlock(coachId) {
+      const coach = db.coaches.find(c => c.id === coachId);
+      if (!coach) return;
+      coach.is_blocked = !coach.is_blocked;
+      saveStore();
+      renderCoaches();
+      alert(`Coach ${coach.name} has been ${coach.is_blocked ? 'BLOCKED and active sessions revoked!' : 'UNBLOCKED'}`);
+    }
+    function openAddCoachModal() {
+      document.getElementById('add-coach-modal').classList.remove('hidden');
+      document.getElementById('add-coach-modal').classList.add('flex');
+    }
+    function closeAddCoachModal() {
+      document.getElementById('add-coach-modal').classList.add('hidden');
+      document.getElementById('add-coach-modal').classList.remove('flex');
+    }
+    function handleAddCoach(e) {
+      e.preventDefault();
+      const name = document.getElementById('coach-name').value;
+      const user = document.getElementById('coach-user').value;
+      const spec = document.getElementById('coach-spec').value;
+      const cId = 'COACH-' + String(db.coaches.length + 1).padStart(3, '0');
+      const tempPass = 'TempPass@' + Math.floor(1000 + Math.random() * 9000);
+
+      db.coaches.push({
+        id: db.coaches.length + 1,
+        coach_id: cId,
+        name: name,
+        username: user,
+        spec: spec,
+        is_blocked: false
+      });
+      saveStore();
+      closeAddCoachModal();
+      renderCoaches();
+      alert(`Coach Account Created!\nCoach ID: ${cId}\nUsername: ${user}\nTemporary Password: ${tempPass}\n(Coach will change password on first login)`);
+    }
+
+    // Invoice Settings Modal
+    function openInvoiceSettingsModal() {
+      document.getElementById('invoice-settings-modal').classList.remove('hidden');
+      document.getElementById('invoice-settings-modal').classList.add('flex');
+      document.getElementById('cfg-prefix').value = db.invoiceSeq.prefix;
+      document.getElementById('cfg-start').value = db.invoiceSeq.starting;
+      document.getElementById('cfg-digits').value = db.invoiceSeq.digits;
+      updateSeqPreview();
+    }
+    function closeInvoiceSettingsModal() {
+      document.getElementById('invoice-settings-modal').classList.add('hidden');
+      document.getElementById('invoice-settings-modal').classList.remove('flex');
+    }
+    function updateSeqPreview() {
+      const p = document.getElementById('cfg-prefix').value;
+      const s = parseInt(document.getElementById('cfg-start').value) || 1;
+      const d = parseInt(document.getElementById('cfg-digits').value) || 4;
+      document.getElementById('cfg-preview').innerText = p + String(s).padStart(d, '0');
+    }
+    function handleSaveSeqConfig(e) {
+      e.preventDefault();
+      db.invoiceSeq.prefix = document.getElementById('cfg-prefix').value;
+      db.invoiceSeq.starting = parseInt(document.getElementById('cfg-start').value) || 1;
+      db.invoiceSeq.digits = parseInt(document.getElementById('cfg-digits').value) || 4;
+      saveStore();
+      closeInvoiceSettingsModal();
+      alert('Invoice sequence configuration saved and audited!');
+    }
+
+    // BATTLE AI AGENT
+    let pendingAction = null;
+    function renderAIChat() {
+      const container = document.getElementById('ai-chat-history');
+      container.innerHTML = db.aiHistory.map(m => `
+        <div class="flex gap-3 max-w-xl ${m.sender === 'user' ? 'ml-auto flex-row-reverse' : ''}">
+          ${m.sender === 'agent' ? `<div class="w-8 h-8 rounded-xl bg-gradient-to-br from-red-600 to-red-900 text-white font-black text-xs flex items-center justify-center shrink-0">AI</div>` : ''}
+          <div class="p-3.5 rounded-2xl text-xs sm:text-sm ${m.sender === 'user' ? 'bg-red-600 text-white rounded-tr-none' : 'bg-[#181818] border border-[#2a2a2a] text-gray-200 rounded-tl-none'}">
+            <div class="whitespace-pre-wrap">${m.text}</div>
+            <span class="block text-[10px] mt-1.5 opacity-60 font-mono ${m.sender === 'user' ? 'text-right' : ''}">${m.time}</span>
+          </div>
+        </div>
+      `).join('');
+      container.scrollTop = container.scrollHeight;
+    }
+    function handleAIChatSubmit(e) {
+      e.preventDefault();
+      const txt = document.getElementById('ai-chat-input').value.trim();
+      if (!txt) return;
+      document.getElementById('ai-chat-input').value = '';
+      sendAIChat(txt);
+    }
+    function sendAIChat(txt) {
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      db.aiHistory.push({ sender: 'user', text: txt, time: now });
+      renderAIChat();
+
+      const q = txt.toLowerCase();
+
+      setTimeout(() => {
+        let reply = '';
+        if (q.includes('active member')) {
+          reply = `**Active Members (${db.members.length} total):**\n` + db.members.map(m => `• **${m.name}** (${m.member_id}) - ${m.plan} (Expires: ${m.expiry})`).join('\n');
+        } else if (q.includes('expir')) {
+          reply = `**Upcoming Expirations in Next 15 Days:**\n• **Rajesh Kumar** (${db.members[0].member_id}) - Plan: One Month (Expires: ${db.members[0].expiry})\nNeeds renewal follow-up!`;
+        } else if (q.includes('unpaid') || q.includes('balance')) {
+          const totalBal = db.invoices.reduce((a, b) => a + b.balance, 0);
+          reply = `**Outstanding Balances:**\n- Total Unpaid Amount: **₹${totalBal.toFixed(2)}**\n• Invoice **BFG-INV-0002** (Priya Dharshini) - Due: ₹1500.00`;
+        } else if (q.includes('revenue') || q.includes('report')) {
+          const billed = db.invoices.reduce((a, b) => a + b.total, 0);
+          const paid = db.invoices.reduce((a, b) => a + b.paid, 0);
+          const due = db.invoices.reduce((a, b) => a + b.balance, 0);
+          reply = `📊 **BATTLE FITNESS — Kilvelur Financial Summary:**\n- Total Members: ${db.members.length}\n- Total Billed Revenue: **₹${billed.toLocaleString('en-IN')}**\n- Collected Payments: **₹${paid.toLocaleString('en-IN')}**\n- Outstanding Balance: **₹${due.toLocaleString('en-IN')}**`;
+        } else if (q.includes('register') || q.includes('add member')) {
+          pendingAction = {
+            action: 'REGISTER_MEMBER',
+            name: 'Vijay Kumar',
+            mobile: '9876543210',
+            plan: '1 Month General',
+            fee: 1000
+          };
+          reply = `**Preview: Member Registration**\n- **Name:** Vijay Kumar\n- **Mobile:** 9876543210\n- **Plan:** 1 Month General\n- **Fee:** ₹1000\n\nPlease confirm to execute this operation in the database.`;
+          document.getElementById('ai-confirm-text').innerText = `Register member Vijay Kumar (1 Month General, ₹1000) and issue automatic invoice?`;
+          document.getElementById('ai-confirm-box').classList.remove('hidden');
+        } else {
+          reply = `I am **BATTLE AI GYM AGENT** connected to your Kilvelur gym database.\n\nCommands you can run:\n• 'Show active members'\n• 'Show upcoming expirations'\n• 'Show unpaid invoices'\n• 'Generate gym revenue report'\n• 'Register member <Name> phone <Digits>'`;
+        }
+
+        db.aiHistory.push({ sender: 'agent', text: reply, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+        saveStore();
+        renderAIChat();
+      }, 500);
+    }
+    function confirmAIAction() {
+      if (!pendingAction) return;
+      document.getElementById('ai-confirm-box').classList.add('hidden');
+      const mId = 'BFM-' + String(db.members.length + 1).padStart(4, '0');
+      db.members.unshift({
+        id: db.members.length + 1,
+        member_id: mId,
+        name: pendingAction.name,
+        mobile: pendingAction.mobile,
+        plan: pendingAction.plan,
+        expiry: '2026-12-14',
+        fee: pendingAction.fee,
+        paid: pendingAction.fee,
+        balance: 0
+      });
+      db.invoiceSeq.current += 1;
+      const invNum = db.invoiceSeq.prefix + String(db.invoiceSeq.current).padStart(db.invoiceSeq.digits, '0');
+      const newInv = {
+        id: db.invoices.length + 1,
+        number: invNum,
+        date: new Date().toISOString().slice(0, 10),
+        customer: pendingAction.name,
+        member_code: mId,
+        mobile: pendingAction.mobile,
+        desc: `Membership: ${pendingAction.plan}`,
+        total: pendingAction.fee,
+        paid: pendingAction.fee,
+        balance: 0,
+        status: 'Fully Paid'
+      };
+      db.invoices.unshift(newInv);
+      saveStore();
+      pendingAction = null;
+      db.aiHistory.push({
+        sender: 'agent',
+        text: `✅ **Operation Executed in Database!**\n- Member ID: \`${mId}\`\n- Invoice Issued: \`${invNum}\` (₹${newInv.total})\n- Official Bill Formatted & Saved`,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      renderAIChat();
+      renderDashboard();
+      renderInvoices();
+      // Automatically open the formatted bill receipt
+      viewInvoiceDetail(newInv.id);
+    }
+    function cancelAIAction() {
+      pendingAction = null;
+      document.getElementById('ai-confirm-box').classList.add('hidden');
+      db.aiHistory.push({ sender: 'agent', text: 'Operation cancelled. No database changes were made.', time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+      renderAIChat();
+    }
+
+    // Settings View
+    function renderSettings() {
+      renderCentralLogo('settings-preview-dark', false, db.logoSize);
+      renderCentralLogo('settings-preview-light', true, db.logoSize);
+      document.getElementById('logo-url-input').value = db.logoUrl || '';
+      document.getElementById('logo-size-range').value = db.logoSize || 44;
+      document.getElementById('logo-size-val').innerText = (db.logoSize || 44) + 'px';
+      document.getElementById('web-bg-url').value = db.websiteBg || '';
+      document.getElementById('web-bg-opacity').value = db.websiteBgOpacity || 0.75;
+    }
+    function updateLogoSize(val) {
+      db.logoSize = parseInt(val);
+      document.getElementById('logo-size-val').innerText = val + 'px';
+      renderCentralLogo('settings-preview-dark', false, db.logoSize);
+      renderCentralLogo('settings-preview-light', true, db.logoSize);
+    }
+    function saveLogoSettings() {
+      const url = document.getElementById('logo-url-input').value.trim();
+      const file = document.getElementById('logo-file-input').files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          db.logoUrl = e.target.result;
+          saveStore();
+          renderCentralLogo('nav-logo', false);
+          renderSettings();
+          alert('Official BATTLE FITNESS Logo uploaded and updated across all 18 application locations!');
+        };
+        reader.readAsDataURL(file);
+        return;
+      }
+      db.logoUrl = url;
+      saveStore();
+      renderCentralLogo('nav-logo', false);
+      renderSettings();
+      alert('Official BATTLE FITNESS Logo updated across all 18 application locations!');
+    }
+    function removeLogo() {
+      db.logoUrl = '';
+      saveStore();
+      renderCentralLogo('nav-logo', false);
+      renderSettings();
+      alert('Logo removed. System reverted to clean BATTLE FITNESS text badge placeholder.');
+    }
+    function saveWebBackground() {
+      const url = document.getElementById('web-bg-url').value.trim();
+      const op = parseFloat(document.getElementById('web-bg-opacity').value) || 0.75;
+      db.websiteBg = url;
+      db.websiteBgOpacity = op;
+      saveStore();
+      applyWebBackground();
+      alert('Website backdrop updated!');
+    }
+    function removeWebBackground() {
+      db.websiteBg = '';
+      saveStore();
+      applyWebBackground();
+      alert('Website backdrop removed.');
+    }
+    function applyWebBackground() {
+      const layer = document.getElementById('website-bg-layer');
+      if (db.websiteBg) {
+        layer.style.backgroundImage = `url("${db.websiteBg}")`;
+        layer.style.opacity = 1 - db.websiteBgOpacity;
+        layer.classList.remove('hidden');
+      } else {
+        layer.classList.add('hidden');
+      }
+    }
+
+    // OCR Modal
+    function openOCRModal() {
+      const invNum = getNextInvoiceNumber();
+      const confirmed = confirm(`Simulate Mobile Camera / OCR Scan:\nExtract bill details for new invoice?\n\nDetected:\n• Gym Membership: ₹1,500\n• Extracted Date: ${new Date().toISOString().slice(0, 10)}\n• Suggested Invoice #: ${invNum}`);
+      if (confirmed) {
+        openCreateInvoiceModal();
+      }
+    }
+
+    // Mobile View Simulator
+    function toggleMobileViewSimulator() {
+      document.body.classList.toggle('mobile-simulator-active');
+      const isSim = document.body.classList.contains('mobile-simulator-active');
+      const textSpan = document.getElementById('mobile-toggle-text');
+      if (textSpan) {
+        textSpan.innerText = isSim ? '💻 Desktop Mode' : '📱 Mobile View';
+      }
+    }
+
+    // Mobile Link Modal
+    function showMobileLinkModal() {
+      document.getElementById('mobile-link-modal').classList.remove('hidden');
+      document.getElementById('mobile-link-modal').classList.add('flex');
+    }
+    function closeMobileLinkModal() {
+      document.getElementById('mobile-link-modal').classList.add('hidden');
+      document.getElementById('mobile-link-modal').classList.remove('flex');
+    }
+    function copyMobileURL() {
+      const url = window.location.href.startsWith('http') ? window.location.href : 'http://10.172.122.28:8080/demo.html';
+      navigator.clipboard.writeText(url);
+      alert('Mobile URL copied to clipboard: ' + url);
+    }
+
+    // User Switcher
+    function showLoginModal() {
+      document.getElementById('login-modal').classList.remove('hidden');
+      document.getElementById('login-modal').classList.add('flex');
+    }
+    function closeLoginModal() {
+      document.getElementById('login-modal').classList.add('hidden');
+      document.getElementById('login-modal').classList.remove('flex');
+    }
+    function switchUserFast(username, name, role) {
+      db.currentUser = { username, name, role };
+      document.getElementById('current-user-name').innerText = name;
+      document.getElementById('current-user-role').innerText = role;
+      saveStore();
+      closeLoginModal();
+      alert(`Switched active user session to ${name} (${role})`);
+    }
+
+    function toggleMobileMenu() {
+      document.getElementById('mobile-menu').classList.toggle('hidden');
+      document.getElementById('mobile-menu').classList.toggle('flex');
+    }
+
+    // Initializer
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      applyWebBackground();
+      renderCentralLogo('nav-logo', false);
+      navigate('dashboard');
+    });
+  </script>
+</body>
+
+</html>
