@@ -1,6 +1,5 @@
 from datetime import datetime
-from sqlalchemy import (
-    Column, Integer, String, Float, Boolean, DateTime, Date, Text, ForeignKey, UniqueConstraint, Index
+from sqlalchemy import (Column, Integer, String, Date, DateTime, Text, Boolean
 )
 from sqlalchemy.orm import relationship
 from backend.app.database.session import Base
@@ -73,6 +72,7 @@ class Member(Base):
     email = Column(String(100), nullable=True)
     registration_date = Column(Date, default=datetime.utcnow().date)
     notes = Column(Text, nullable=True)
+    is_active = Column(Boolean, default=True, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
