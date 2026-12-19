@@ -217,3 +217,6 @@ CREATE TABLE IF NOT EXISTS whatsapp_logs (
     sent_by VARCHAR(50),
     sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+-- 16. Add active status to existing members
+ALTER TABLE members
+ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;
