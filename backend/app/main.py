@@ -1,5 +1,6 @@
 import os
 import logging
+from sqlalchemy import text
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -31,6 +32,13 @@ def init_permanent_admins_and_defaults():
     """Initializes tables, permanent admins, default plans, and invoice sequence safely."""
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
+        # Safely add is_active column to existing members table
+    with engine.begin() as conn:
+        conn.execute(text("""
+            ALTER TABLE members
+            ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE
+        """))
+    logger.info("Members is_active migration checked successfully")
     try:
         # 1. Gym Owner: ManiMaran
         owner = db.query(AdminUser).filter(AdminUser.username == "battle.owner").first()
