@@ -3,8 +3,8 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from backend.app.database.session import get_db
-from backend.app.models.models import MembershipPlan, Membership, Member, Invoice, AuditLog
-from backend.app.schemas.schemas import MembershipPlanCreate, MembershipPlanResponse, MembershipRenew
+from backend.app.models.models import MembershipPlan, Membership, Member, Invoice, AuditLog, MembershipChangeHistory
+from backend.app.schemas.schemas import MembershipPlanCreate, MembershipPlanResponse, MembershipRenew, MembershipChangeRequest
 from backend.app.auth.security import get_current_user, require_admin, require_permission
 from backend.app.services.invoice_service import generate_next_invoice_number, calculate_invoice_totals
 
@@ -149,3 +149,233 @@ def renew_membership(
         "outstanding_balance": invoice.outstanding_balance
     }
 
+
+
+def _compute_pack_change(db: Session, data: MembershipChangeRequest):
+    member = db.query(Member).filter(Member.id == data.member_id).first()
+    if not member:
+        raise HTTPException(status_code=404, detail="Member not found")
+
+    new_plan = db.query(MembershipPlan).filter(MembershipPlan.id == data.new_plan_id).first()
+    if not new_plan:
+        raise HTTPException(status_code=404, detail="Selected membership plan not found")
+
+    current_membership = (
+        db.query(Membership)
+        .filter(Membership.member_id == member.id)
+        .order_by(Membership.id.desc())
+        .first()
+    )
+
+    prev_plan_name = current_membership.plan_name if current_membership else "None"
+    prev_price = float(current_membership.final_amount) if current_membership else 0.0
+    prev_expiry = current_membership.expiry_date if current_membership else None
+
+    # Sum all payments / received amounts on member's invoices
+    member_invoices = db.query(Invoice).filter(Invoice.member_id == member.id).all()
+    amount_already_paid = sum(float(inv.amount_received or 0.0) for inv in member_invoices)
+    existing_outstanding = sum(float(inv.outstanding_balance or 0.0) for inv in member_invoices)
+
+    new_price = float(new_plan.fee)
+    price_difference = round(new_price - prev_price, 2)
+    additional_payable = max(0.0, price_difference)
+    credit_adjustment = max(0.0, -price_difference)
+
+    if data.retain_existing_duration and prev_expiry:
+        new_expiry = prev_expiry
+        new_months = current_membership.duration_months if current_membership else new_plan.duration_months
+        new_days = current_membership.duration_days if current_membership else new_plan.duration_days
+    else:
+        new_months = data.new_duration_months or new_plan.duration_months
+        new_days = data.new_duration_days or new_plan.duration_days
+        new_expiry = data.effective_date + timedelta(days=new_days)
+
+    return {
+        "member": member,
+        "new_plan": new_plan,
+        "current_membership": current_membership,
+        "prev_plan_name": prev_plan_name,
+        "prev_price": prev_price,
+        "new_price": new_price,
+        "price_difference": price_difference,
+        "amount_already_paid": amount_already_paid,
+        "existing_outstanding": existing_outstanding,
+        "additional_payable": additional_payable,
+        "credit_adjustment": credit_adjustment,
+        "prev_expiry": prev_expiry,
+        "new_expiry": new_expiry,
+        "new_months": new_months,
+        "new_days": new_days,
+    }
+
+
+@router.post("/change-pack/preview")
+def preview_membership_pack_change(
+    data: MembershipChangeRequest,
+    db: Session = Depends(get_db),
+    current_user=Depends(require_permission("manage_memberships")),
+):
+    calc = _compute_pack_change(db, data)
+    return {
+        "member_id": calc["member"].id,
+        "member_code": calc["member"].member_id,
+        "member_name": calc["member"].full_name,
+        "current_plan": calc["prev_plan_name"],
+        "new_plan": calc["new_plan"].name,
+        "previous_price": calc["prev_price"],
+        "new_price": calc["new_price"],
+        "price_difference": calc["price_difference"],
+        "amount_already_paid": calc["amount_already_paid"],
+        "outstanding_balance": calc["existing_outstanding"],
+        "additional_payable": calc["additional_payable"],
+        "credit_adjustment": calc["credit_adjustment"],
+        "effective_date": data.effective_date.isoformat(),
+        "previous_expiry_date": calc["prev_expiry"].isoformat() if calc["prev_expiry"] else None,
+        "new_expiry_date": calc["new_expiry"].isoformat(),
+    }
+
+
+@router.post("/change-pack")
+def execute_membership_pack_change(
+    data: MembershipChangeRequest,
+    db: Session = Depends(get_db),
+    current_user=Depends(require_permission("manage_memberships")),
+):
+    calc = _compute_pack_change(db, data)
+    member = calc["member"]
+    new_plan = calc["new_plan"]
+    current_membership = calc["current_membership"]
+    actor = current_user["username"]
+
+    # Update existing membership or create if none
+    if current_membership:
+        current_membership.plan_id = new_plan.id
+        current_membership.plan_name = new_plan.name
+        current_membership.start_date = data.effective_date
+        current_membership.duration_months = calc["new_months"]
+        current_membership.duration_days = calc["new_days"]
+        current_membership.expiry_date = calc["new_expiry"]
+        current_membership.membership_fee = calc["new_price"]
+        current_membership.final_amount = calc["new_price"]
+        membership_ref = current_membership
+    else:
+        membership_ref = Membership(
+            member_id=member.id,
+            plan_id=new_plan.id,
+            plan_name=new_plan.name,
+            start_date=data.effective_date,
+            duration_months=calc["new_months"],
+            duration_days=calc["new_days"],
+            expiry_date=calc["new_expiry"],
+            membership_fee=calc["new_price"],
+            discount=0.0,
+            final_amount=calc["new_price"],
+            status="Active",
+        )
+        db.add(membership_ref)
+        db.flush()
+
+    adjustment_inv_num = None
+    if calc["additional_payable"] > 0:
+        adjustment_inv_num = generate_next_invoice_number(db)
+        totals = calculate_invoice_totals(
+            subtotal=calc["additional_payable"],
+            discount=0.0,
+            tax_amount=0.0,
+            amount_received=0.0,
+        )
+        adj_inv = Invoice(
+            invoice_number=adjustment_inv_num,
+            invoice_date=data.effective_date,
+            member_id=member.id,
+            customer_name=member.full_name,
+            contact_number=member.mobile_number,
+            membership_plan=new_plan.name,
+            membership_start_date=data.effective_date,
+            membership_expiry_date=calc["new_expiry"],
+            description=f"Plan Change Adjustment: {calc['prev_plan_name']} -> {new_plan.name}",
+            subtotal=totals["subtotal"],
+            discount=0.0,
+            tax_amount=0.0,
+            total_payable=totals["total_payable"],
+            amount_received=0.0,
+            outstanding_balance=totals["outstanding_balance"],
+            payment_status="Unpaid",
+            payment_method="Cash",
+            is_finalized=True,
+            created_by=actor,
+        )
+        db.add(adj_inv)
+
+    history = MembershipChangeHistory(
+        member_id=member.id,
+        membership_id=membership_ref.id,
+        previous_plan_name=calc["prev_plan_name"],
+        new_plan_name=new_plan.name,
+        previous_price=calc["prev_price"],
+        new_price=calc["new_price"],
+        price_difference=calc["price_difference"],
+        amount_already_paid=calc["amount_already_paid"],
+        additional_payable=calc["additional_payable"],
+        credit_adjustment=calc["credit_adjustment"],
+        effective_date=data.effective_date,
+        previous_expiry_date=calc["prev_expiry"],
+        new_expiry_date=calc["new_expiry"],
+        retain_existing_duration=data.retain_existing_duration,
+        reason=data.reason,
+        adjustment_invoice_number=adjustment_inv_num,
+        changed_by=actor,
+    )
+    db.add(history)
+
+    db.add(
+        AuditLog(
+            actor_username=actor,
+            actor_role=current_user["role"],
+            action="CHANGE_MEMBERSHIP_PACK",
+            target_type="Member",
+            target_id=str(member.id),
+            details=f"Changed {member.member_id} from {calc['prev_plan_name']} to {new_plan.name}. Adjustment invoice: {adjustment_inv_num or 'None'}",
+        )
+    )
+
+    db.commit()
+    return {
+        "message": f"Membership pack changed to {new_plan.name}",
+        "adjustment_invoice_number": adjustment_inv_num,
+        "new_expiry_date": calc["new_expiry"].isoformat(),
+    }
+
+
+@router.get("/change-history/{member_id}")
+def get_membership_change_history(
+    member_id: int,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    rows = (
+        db.query(MembershipChangeHistory)
+        .filter(MembershipChangeHistory.member_id == member_id)
+        .order_by(MembershipChangeHistory.id.desc())
+        .all()
+    )
+    return [
+        {
+            "id": r.id,
+            "previous_plan_name": r.previous_plan_name,
+            "new_plan_name": r.new_plan_name,
+            "previous_price": r.previous_price,
+            "new_price": r.new_price,
+            "price_difference": r.price_difference,
+            "amount_already_paid": r.amount_already_paid,
+            "additional_payable": r.additional_payable,
+            "credit_adjustment": r.credit_adjustment,
+            "effective_date": r.effective_date.isoformat(),
+            "new_expiry_date": r.new_expiry_date.isoformat(),
+            "reason": r.reason,
+            "adjustment_invoice_number": r.adjustment_invoice_number,
+            "changed_by": r.changed_by,
+            "created_at": r.created_at.isoformat(),
+        }
+        for r in rows
+    ]

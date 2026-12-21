@@ -255,3 +255,27 @@ class InvoiceSequence(Base):
     updated_by = Column(String(50), default="System")
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
+
+# 16. membership_change_history
+class MembershipChangeHistory(Base):
+    __tablename__ = "membership_change_history"
+
+    id = Column(Integer, primary_key=True, index=True)
+    member_id = Column(Integer, ForeignKey("members.id", ondelete="CASCADE"), nullable=False)
+    membership_id = Column(Integer, ForeignKey("memberships.id", ondelete="SET NULL"), nullable=True)
+    previous_plan_name = Column(String(100), nullable=False)
+    new_plan_name = Column(String(100), nullable=False)
+    previous_price = Column(Float, nullable=False)
+    new_price = Column(Float, nullable=False)
+    price_difference = Column(Float, nullable=False)
+    amount_already_paid = Column(Float, default=0.0)
+    additional_payable = Column(Float, default=0.0)
+    credit_adjustment = Column(Float, default=0.0)
+    effective_date = Column(Date, nullable=False)
+    previous_expiry_date = Column(Date, nullable=True)
+    new_expiry_date = Column(Date, nullable=False)
+    retain_existing_duration = Column(Boolean, default=True)
+    reason = Column(Text, nullable=True)
+    adjustment_invoice_number = Column(String(50), nullable=True)
+    changed_by = Column(String(50), nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)

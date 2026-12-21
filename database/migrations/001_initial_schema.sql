@@ -220,3 +220,27 @@ CREATE TABLE IF NOT EXISTS whatsapp_logs (
 -- 16. Add active status to existing members
 ALTER TABLE members
 ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;
+
+-- 17. membership_change_history
+CREATE TABLE IF NOT EXISTS membership_change_history (
+    id SERIAL PRIMARY KEY,
+    member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+    membership_id INTEGER NULL REFERENCES memberships(id) ON DELETE SET NULL,
+    previous_plan_name VARCHAR(100) NOT NULL,
+    new_plan_name VARCHAR(100) NOT NULL,
+    previous_price DOUBLE PRECISION NOT NULL,
+    new_price DOUBLE PRECISION NOT NULL,
+    price_difference DOUBLE PRECISION NOT NULL,
+    amount_already_paid DOUBLE PRECISION DEFAULT 0.0,
+    additional_payable DOUBLE PRECISION DEFAULT 0.0,
+    credit_adjustment DOUBLE PRECISION DEFAULT 0.0,
+    effective_date DATE NOT NULL,
+    previous_expiry_date DATE NULL,
+    new_expiry_date DATE NOT NULL,
+    retain_existing_duration BOOLEAN DEFAULT TRUE,
+    reason TEXT,
+    adjustment_invoice_number VARCHAR(50) NULL,
+    changed_by VARCHAR(50) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_mem_change_member ON membership_change_history(member_id);

@@ -254,3 +254,13 @@ class WhatsAppSendRequest(BaseModel):
     phone_number: Optional[str] = None
     custom_note: Optional[str] = None
 
+
+# Membership Pack Change Schemas
+class MembershipChangeRequest(BaseModel):
+    member_id: int
+    new_plan_id: int
+    effective_date: date
+    retain_existing_duration: bool = True
+    new_duration_months: Optional[int] = None
+    new_duration_days: Optional[int] = None
+    reason: Optional[str] = None

@@ -39,10 +39,22 @@ export const Members = () => {
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  // Member Detail Modal (with Tabs: Memberships, Invoices, Payments)
+  // Member Detail Modal (with Tabs: Memberships, Invoices, Payments, Change History)
   const [selectedMemberDetail, setSelectedMemberDetail] = useState(null);
   const [activeTab, setActiveTab] = useState('memberships');
   const [loadingDetail, setLoadingDetail] = useState(false);
+
+  // Change Membership Pack State
+  const [showChangePackModal, setShowChangePackModal] = useState(false);
+  const [availablePlans, setAvailablePlans] = useState([]);
+  const [newPlanId, setNewPlanId] = useState('');
+  const [effectiveDate, setEffectiveDate] = useState(new Date().toISOString().slice(0, 10));
+  const [retainDuration, setRetainDuration] = useState(true);
+  const [changeReason, setChangeReason] = useState('');
+  const [changePreview, setChangePreview] = useState(null);
+  const [showConfirmChange, setShowConfirmChange] = useState(false);
+  const [changeHistory, setChangeHistory] = useState([]);
+  const [changingPack, setChangingPack] = useState(false);
 
   const fetchMembers = async (searchQuery = search) => {
     try {
@@ -338,24 +350,51 @@ export const Members = () => {
             </div>
 
             {/* Tabs */}
-            <div className="flex border-b border-[#262626] mb-4 text-xs font-bold">
-              {[
-                { id: 'memberships', label: 'Membership History' },
-                { id: 'invoices', label: 'Invoices' },
-                { id: 'payments', label: 'Payment Receipts' }
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`px-4 py-2 border-b-2 transition ${
-                    activeTab === tab.id
-                      ? 'border-red-600 text-red-500'
-                      : 'border-transparent text-gray-400 hover:text-white'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center justify-between border-b border-[#262626] mb-4 gap-2">
+              <div className="flex text-xs font-bold">
+                {[
+                  { id: 'memberships', label: 'Membership History' },
+                  { id: 'invoices', label: 'Invoices' },
+                  { id: 'payments', label: 'Payment Receipts' },
+                  { id: 'change_history', label: 'Change History' }
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={async () => {
+                      setActiveTab(tab.id);
+                      if (tab.id === 'change_history' && selectedMemberDetail?.member?.id) {
+                        try {
+                          const hist = await api.get(`/api/memberships/change-history/${selectedMemberDetail.member.id}`);
+                          setChangeHistory(hist);
+                        } catch {}
+                      }
+                    }}
+                    className={`px-3 py-2 border-b-2 transition ${
+                      activeTab === tab.id
+                        ? 'border-red-600 text-red-500'
+                        : 'border-transparent text-gray-400 hover:text-white'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+              <button
+                onClick={async () => {
+                  try {
+                    const plans = await api.get('/api/memberships/plans');
+                    setAvailablePlans(plans);
+                    if (plans.length > 0) setNewPlanId(String(plans[0].id));
+                    setChangePreview(null);
+                    setShowChangePackModal(true);
+                  } catch (err) {
+                    setError(err.message || 'Failed to load plans');
+                  }
+                }}
+                className="mb-1 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold"
+              >
+                Change Membership Pack
+              </button>
             </div>
 
             {/* Tab 1: Memberships */}
@@ -427,6 +466,200 @@ export const Members = () => {
                 )}
               </div>
             )}
+
+            {/* Tab 4: Membership Change History */}
+            {activeTab === 'change_history' && (
+              <div className="space-y-2">
+                {changeHistory.length === 0 ? (
+                  <p className="text-xs text-gray-500 py-4 text-center">No membership pack changes recorded.</p>
+                ) : (
+                  changeHistory.map((h) => (
+                    <div key={h.id} className="p-3 rounded-xl bg-[#1c1c1c] border border-[#292929] text-xs space-y-1">
+                      <div className="flex justify-between items-center">
+                        <span className="font-bold text-white">{h.previous_plan_name} → {h.new_plan_name}</span>
+                        <span className="text-[11px] text-gray-400">Effective: {h.effective_date}</span>
+                      </div>
+                      <p className="text-[11px] text-gray-400">
+                        Price: ₹{h.previous_price} → ₹{h.new_price} | Diff: ₹{h.price_difference} | New Expiry: {h.new_expiry_date}
+                      </p>
+                      <p className="text-[11px] text-gray-500">
+                        By: {h.changed_by} {h.adjustment_invoice_number ? `• Adj Invoice: ${h.adjustment_invoice_number}` : ''} {h.reason ? `• Reason: ${h.reason}` : ''}
+                      </p>
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Change Membership Pack Modal */}
+      {showChangePackModal && selectedMemberDetail && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#141414] border border-[#2e2e2e] rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+            <h3 className="text-lg font-bold text-white">Change Membership Pack</h3>
+            <p className="text-xs text-gray-400">
+              {selectedMemberDetail.member.full_name} ({selectedMemberDetail.member.member_id})
+            </p>
+
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="block font-semibold text-gray-300 mb-1">New Membership Pack</label>
+                <select
+                  value={newPlanId}
+                  onChange={(e) => { setNewPlanId(e.target.value); setChangePreview(null); }}
+                  className="w-full bg-[#1c1c1c] border border-[#333333] rounded-xl px-3 py-2 text-white"
+                >
+                  {availablePlans.map((p) => (
+                    <option key={p.id} value={p.id}>{p.name} — ₹{p.fee} ({p.duration_days} days)</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-gray-300 mb-1">Effective Date</label>
+                  <input
+                    type="date"
+                    value={effectiveDate}
+                    onChange={(e) => { setEffectiveDate(e.target.value); setChangePreview(null); }}
+                    className="w-full bg-[#1c1c1c] border border-[#333333] rounded-xl px-3 py-2 text-white"
+                  />
+                </div>
+                <div className="flex items-end pb-2">
+                  <label className="flex items-center gap-2 text-gray-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={retainDuration}
+                      onChange={(e) => { setRetainDuration(e.target.checked); setChangePreview(null); }}
+                      className="accent-red-600"
+                    />
+                    <span>Retain existing expiry date</span>
+                  </label>
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-gray-300 mb-1">Reason for Change</label>
+                <input
+                  type="text"
+                  value={changeReason}
+                  onChange={(e) => setChangeReason(e.target.value)}
+                  placeholder="e.g., Upgrade to Personal Training"
+                  className="w-full bg-[#1c1c1c] border border-[#333333] rounded-xl px-3 py-2 text-white"
+                />
+              </div>
+
+              {changePreview && (
+                <div className="p-3 rounded-xl bg-[#1a1a1a] border border-[#2e2e2e] space-y-1">
+                  <p className="font-bold text-white">Price Difference Breakdown</p>
+                  <p className="text-gray-300">Previous Plan: {changePreview.current_plan} (₹{changePreview.previous_price})</p>
+                  <p className="text-gray-300">New Plan: {changePreview.new_plan} (₹{changePreview.new_price})</p>
+                  <p className="text-gray-300">Amount Already Paid: ₹{changePreview.amount_already_paid} | Outstanding: ₹{changePreview.outstanding_balance}</p>
+                  <p className="font-bold text-red-400">
+                    {changePreview.additional_payable > 0
+                      ? `Additional Payable: ₹${changePreview.additional_payable}`
+                      : changePreview.credit_adjustment > 0
+                      ? `Credit / Adjustment: ₹${changePreview.credit_adjustment}`
+                      : 'No price difference (₹0)'}
+                  </p>
+                  <p className="text-emerald-400">New Expiry Date: {changePreview.new_expiry_date}</p>
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-[#262626]">
+              <button
+                type="button"
+                onClick={() => setShowChangePackModal(false)}
+                className="px-4 py-2 rounded-xl bg-white/5 text-gray-300 text-xs"
+              >
+                Cancel
+              </button>
+              {!changePreview ? (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const prev = await api.post('/api/memberships/change-pack/preview', {
+                        member_id: selectedMemberDetail.member.id,
+                        new_plan_id: parseInt(newPlanId, 10),
+                        effective_date: effectiveDate,
+                        retain_existing_duration: retainDuration,
+                        reason: changeReason,
+                      });
+                      setChangePreview(prev);
+                    } catch (err) {
+                      setError(err.message || 'Failed to calculate preview');
+                    }
+                  }}
+                  className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold"
+                >
+                  Calculate Price Difference
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmChange(true)}
+                  className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold"
+                >
+                  Review & Confirm
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirm Membership Pack Change Dialog */}
+      {showConfirmChange && changePreview && (
+        <div className="fixed inset-0 z-[60] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#141414] border border-red-600/40 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-3 text-xs">
+            <h3 className="text-base font-bold text-white">Confirm Membership Pack Change</h3>
+            <p className="text-gray-300">Member: <b>{changePreview.member_name}</b> ({changePreview.member_code})</p>
+            <p className="text-gray-300">Current Pack: <b>{changePreview.current_plan}</b></p>
+            <p className="text-gray-300">New Pack: <b>{changePreview.new_plan}</b></p>
+            <p className="text-gray-300">Price Difference: <b>₹{changePreview.price_difference}</b></p>
+            <p className="text-gray-300">Effective Date: <b>{changePreview.effective_date}</b></p>
+            <p className="text-emerald-400">New Expiry Date: <b>{changePreview.new_expiry_date}</b></p>
+            <div className="flex justify-end gap-2 pt-3 border-t border-[#262626]">
+              <button
+                type="button"
+                onClick={() => setShowConfirmChange(false)}
+                className="px-4 py-2 rounded-xl bg-white/5 text-gray-300"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={changingPack}
+                onClick={async () => {
+                  try {
+                    setChangingPack(true);
+                    await api.post('/api/memberships/change-pack', {
+                      member_id: selectedMemberDetail.member.id,
+                      new_plan_id: parseInt(newPlanId, 10),
+                      effective_date: effectiveDate,
+                      retain_existing_duration: retainDuration,
+                      reason: changeReason,
+                    });
+                    setShowConfirmChange(false);
+                    setShowChangePackModal(false);
+                    await fetchMembers();
+                    const updated = await api.get(`/api/members/${selectedMemberDetail.member.id}`);
+                    setSelectedMemberDetail(updated);
+                  } catch (err) {
+                    setError(err.message || 'Failed to change membership pack');
+                  } finally {
+                    setChangingPack(false);
+                  }
+                }}
+                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold disabled:opacity-50"
+              >
+                {changingPack ? 'Saving...' : 'Confirm Change'}
+              </button>
+            </div>
           </div>
         </div>
       )}
