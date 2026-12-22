@@ -73,6 +73,8 @@ class Member(Base):
     registration_date = Column(Date, default=datetime.utcnow().date)
     notes = Column(Text, nullable=True)
     is_active = Column(Boolean, default=True, nullable=False)
+    is_archived = Column(Boolean, default=False, nullable=False)
+    archived_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -107,7 +109,11 @@ class Membership(Base):
     fee = Column(Float, default=0.0)
     discount = Column(Float, default=0.0)
     final_amount = Column(Float, default=0.0)
-    status = Column(String(30), default="Active") # Active, Expired, Renewed
+    status = Column(String(30), default="Active") # Active, PAUSED, Expired, Renewed
+    paused_at = Column(Date, nullable=True)
+    pause_reason = Column(Text, nullable=True)
+    resumed_at = Column(Date, nullable=True)
+    total_paused_days = Column(Integer, default=0)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     member = relationship("Member", back_populates="memberships")

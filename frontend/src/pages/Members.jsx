@@ -22,6 +22,7 @@ export const Members = () => {
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [showArchived, setShowArchived] = useState(false);
   const [error, setError] = useState('');
 
   // Add Member Modal
@@ -56,11 +57,14 @@ export const Members = () => {
   const [changeHistory, setChangeHistory] = useState([]);
   const [changingPack, setChangingPack] = useState(false);
 
-  const fetchMembers = async (searchQuery = search) => {
+  const fetchMembers = async (searchQuery = search, archivedFlag = showArchived) => {
     try {
       setLoading(true);
       setError('');
-      const q = searchQuery ? `?search=${encodeURIComponent(searchQuery)}` : '';
+      const params = new URLSearchParams();
+      if (searchQuery) params.set('search', searchQuery);
+      if (archivedFlag) params.set('archived', 'true');
+      const q = params.toString() ? `?${params.toString()}` : '';
       const data = await api.get(`/api/members${q}`);
       setMembers(data);
     } catch (err) {
@@ -379,8 +383,73 @@ export const Members = () => {
                   </button>
                 ))}
               </div>
-              <button
-                onClick={async () => {
+              <div className="flex flex-wrap gap-2">
+                <button
+                  onClick={() => {
+                    const next = !showArchived;
+                    setShowArchived(next);
+                    fetchMembers(search, next);
+                  }}
+                  className={`mb-1 px-3 py-1.5 rounded-lg text-xs font-bold border ${
+                    showArchived
+                      ? 'bg-yellow-600/20 border-yellow-500 text-yellow-300'
+                      : 'bg-white/5 border-[#333333] text-gray-300'
+                  }`}
+                >
+                  {showArchived ? 'Viewing: Archived' : 'View Archived'}
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  onClick={async () => {
+                    const reason = window.prompt('Enter pause reason:');
+                    if (!reason) return;
+                    try {
+                      await api.post(`/api/memberships/${selectedMemberDetail.member.id}/pause`, { reason });
+                      await fetchMembers();
+                      const updated = await api.get(`/api/members/${selectedMemberDetail.member.id}`);
+                      setSelectedMemberDetail(updated);
+                    } catch (err) {
+                      setError(err.message || 'Failed to pause membership');
+                    }
+                  }}
+                  className="mb-1 px-3 py-1.5 rounded-lg bg-yellow-600/20 hover:bg-yellow-600/30 text-yellow-300 border border-yellow-600/40 text-xs font-bold"
+                >
+                  Pause Membership
+                </button>
+                <button
+                  onClick={async () => {
+                    try {
+                      await api.post(`/api/memberships/${selectedMemberDetail.member.id}/resume`, {});
+                      await fetchMembers();
+                      const updated = await api.get(`/api/members/${selectedMemberDetail.member.id}`);
+                      setSelectedMemberDetail(updated);
+                    } catch (err) {
+                      setError(err.message || 'Failed to resume membership');
+                    }
+                  }}
+                  className="mb-1 px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-600/40 text-xs font-bold"
+                >
+                  Resume Membership
+                </button>
+                <button
+                  onClick={async () => {
+                    const isArch = selectedMemberDetail.member.is_archived;
+                    if (!window.confirm(isArch ? 'Restore this archived member?' : 'Archive this member? Financial history will be preserved.')) return;
+                    try {
+                      await api.post(`/api/members/${selectedMemberDetail.member.id}/${isArch ? 'restore' : 'archive'}`, {});
+                      setSelectedMemberDetail(null);
+                      await fetchMembers();
+                    } catch (err) {
+                      setError(err.message || 'Failed to update archive status');
+                    }
+                  }}
+                  className="mb-1 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-gray-200 text-xs font-bold"
+                >
+                  {selectedMemberDetail.member.is_archived ? 'Restore Member' : 'Archive Member'}
+                </button>
+                <button
+                  onClick={async () => {
                   try {
                     const plans = await api.get('/api/memberships/plans');
                     setAvailablePlans(plans);

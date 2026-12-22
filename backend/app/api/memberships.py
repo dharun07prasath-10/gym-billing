@@ -379,3 +379,83 @@ def get_membership_change_history(
         }
         for r in rows
     ]
+
+
+@router.post("/{member_id}/pause")
+def pause_membership(
+    member_id: int,
+    payload: dict,
+    db: Session = Depends(get_db),
+    current_user=Depends(require_permission("manage_memberships")),
+):
+    reason = (payload.get("reason") or "").strip()
+    if not reason:
+        raise HTTPException(status_code=400, detail="Pause reason is required")
+
+    membership = (
+        db.query(Membership)
+        .filter(Membership.member_id == member_id, Membership.status == "Active")
+        .order_by(Membership.id.desc())
+        .first()
+    )
+    if not membership:
+        raise HTTPException(status_code=404, detail="No active membership found to pause")
+
+    today = date.today()
+    membership.status = "PAUSED"
+    membership.paused_at = today
+    membership.pause_reason = reason
+
+    db.add(
+        AuditLog(
+            actor_username=current_user["username"],
+            actor_role=current_user["role"],
+            action="PAUSE_MEMBERSHIP",
+            target_type="Member",
+            target_id=str(member_id),
+            details=f"Paused membership {membership.plan_name} on {today}. Reason: {reason}",
+        )
+    )
+    db.commit()
+    return {"message": "Membership paused", "status": "PAUSED", "paused_at": today.isoformat()}
+
+
+@router.post("/{member_id}/resume")
+def resume_membership(
+    member_id: int,
+    db: Session = Depends(get_db),
+    current_user=Depends(require_permission("manage_memberships")),
+):
+    membership = (
+        db.query(Membership)
+        .filter(Membership.member_id == member_id, Membership.status == "PAUSED")
+        .order_by(Membership.id.desc())
+        .first()
+    )
+    if not membership:
+        raise HTTPException(status_code=404, detail="No paused membership found to resume")
+
+    today = date.today()
+    paused_days = max(0, (today - membership.paused_at).days) if membership.paused_at else 0
+    membership.expiry_date = membership.expiry_date + timedelta(days=paused_days)
+    membership.total_paused_days = (membership.total_paused_days or 0) + paused_days
+    membership.resumed_at = today
+    membership.status = "Active"
+
+    db.add(
+        AuditLog(
+            actor_username=current_user["username"],
+            actor_role=current_user["role"],
+            action="RESUME_MEMBERSHIP",
+            target_type="Member",
+            target_id=str(member_id),
+            details=f"Resumed membership {membership.plan_name} on {today}. Extended expiry by {paused_days} days to {membership.expiry_date}.",
+        )
+    )
+    db.commit()
+    return {
+        "message": "Membership resumed",
+        "status": "Active",
+        "paused_days": paused_days,
+        "new_expiry_date": membership.expiry_date.isoformat(),
+    }

@@ -23,10 +23,11 @@ def generate_member_id(db: Session) -> str:
 @router.get("", response_model=List[MemberResponse])
 def list_members(
     search: Optional[str] = Query(None, description="Search by name, phone, or member ID"),
+    archived: bool = Query(False, description="Show archived members"),
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    query = db.query(Member)
+    query = db.query(Member).filter(Member.is_archived == archived)
     if search:
         s = f"%{search.strip()}%"
         query = query.filter(
@@ -357,3 +358,55 @@ def export_members_csv(db: Session = Depends(get_db), current_user: dict = Depen
         headers={"Content-Disposition": "attachment; filename=battle_fitness_members.csv"}
     )
 
+
+
+@router.post("/{member_id}/archive")
+def archive_member(
+    member_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(require_permission("manage_members")),
+):
+    member = db.query(Member).filter(Member.id == member_id).first()
+    if not member:
+        raise HTTPException(status_code=404, detail="Member not found")
+    member.is_archived = True
+    member.is_active = False
+    member.archived_at = datetime.utcnow()
+    db.add(
+        AuditLog(
+            actor_username=current_user["username"],
+            actor_role=current_user["role"],
+            action="ARCHIVE_MEMBER",
+            target_type="Member",
+            target_id=str(member.id),
+            details=f"Archived member {member.full_name} ({member.member_id})",
+        )
+    )
+    db.commit()
+    return {"message": f"Member {member.full_name} archived", "is_archived": True}
+
+
+@router.post("/{member_id}/restore")
+def restore_member(
+    member_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(require_permission("manage_members")),
+):
+    member = db.query(Member).filter(Member.id == member_id).first()
+    if not member:
+        raise HTTPException(status_code=404, detail="Member not found")
+    member.is_archived = False
+    member.is_active = True
+    member.archived_at = None
+    db.add(
+        AuditLog(
+            actor_username=current_user["username"],
+            actor_role=current_user["role"],
+            action="RESTORE_MEMBER",
+            target_type="Member",
+            target_id=str(member.id),
+            details=f"Restored member {member.full_name} ({member.member_id})",
+        )
+    )
+    db.commit()
+    return {"message": f"Member {member.full_name} restored", "is_archived": False}

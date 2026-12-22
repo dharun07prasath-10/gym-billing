@@ -244,3 +244,11 @@ CREATE TABLE IF NOT EXISTS membership_change_history (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_mem_change_member ON membership_change_history(member_id);
+
+-- 18. Pause, Resume & Archive columns
+ALTER TABLE members ADD COLUMN IF NOT EXISTS is_archived BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE members ADD COLUMN IF NOT EXISTS archived_at TIMESTAMP NULL;
+ALTER TABLE memberships ADD COLUMN IF NOT EXISTS paused_at DATE NULL;
+ALTER TABLE memberships ADD COLUMN IF NOT EXISTS pause_reason TEXT NULL;
+ALTER TABLE memberships ADD COLUMN IF NOT EXISTS resumed_at DATE NULL;
+ALTER TABLE memberships ADD COLUMN IF NOT EXISTS total_paused_days INTEGER DEFAULT 0;
