@@ -464,6 +464,7 @@ export const Members = () => {
               >
                 Change Membership Pack
               </button>
+              </div>
             </div>
 
             {/* Tab 1: Memberships */}
