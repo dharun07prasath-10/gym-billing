@@ -1,8 +1,10 @@
-const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
+const RAW_API_BASE = import.meta.env.VITE_API_BASE_URL || '';
+const API_BASE = RAW_API_BASE.trim().replace(/\/+$/, '');
 
 export const getApiUrl = (endpoint) => {
-  const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-  return `${API_BASE}${cleanEndpoint}`;
+  const cleanEndpoint = (endpoint || '').trim();
+  const normalizedEndpoint = cleanEndpoint.startsWith('/') ? cleanEndpoint : `/${cleanEndpoint}`;
+  return `${API_BASE}${normalizedEndpoint}`;
 };
 
 export async function apiRequest(endpoint, options = {}) {
