@@ -1,4 +1,4 @@
-const CACHE_NAME = 'battle-fitness-static-v2';
+const CACHE_NAME = 'battle-fitness-static-v3';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -30,8 +30,12 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const requestUrl = new URL(event.request.url);
 
-  // NEVER cache API requests, sensitive member data, invoices, or passwords
-  if (requestUrl.pathname.startsWith('/api/') || event.request.method !== 'GET') {
+  // NEVER cache API requests, cross-origin requests, or non-GET requests
+  if (
+    requestUrl.origin !== self.location.origin ||
+    requestUrl.pathname.startsWith('/api/') ||
+    event.request.method !== 'GET'
+  ) {
     return;
   }
 
