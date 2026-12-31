@@ -405,18 +405,18 @@ def pause_membership(
     membership.status = "PAUSED"
     membership.paused_at = today
     membership.pause_reason = reason
-
-    db.add(
-        AuditLog(
-            actor_username=current_user["username"],
-            actor_role=current_user["role"],
-            action="PAUSE_MEMBERSHIP",
-            target_type="Member",
-            target_id=str(member_id),
-            details=f"Paused membership {membership.plan_name} on {today}. Reason: {reason}",
-        )
+    
+            db.add(
+    AuditLog(
+        username=current_user["username"],
+        action="PAUSE_MEMBERSHIP",
+        entity_type="Member",
+        entity_id=str(member_id),
+        details=f"Paused membership {membership.plan_name} on {today}. Reason: {reason}",
     )
-    db.commit()
+)
+        
+  db.commit()
     return {"message": "Membership paused", "status": "PAUSED", "paused_at": today.isoformat()}
 
 
@@ -441,17 +441,15 @@ def resume_membership(
     membership.total_paused_days = (membership.total_paused_days or 0) + paused_days
     membership.resumed_at = today
     membership.status = "Active"
-
-    db.add(
-        AuditLog(
-            actor_username=current_user["username"],
-            actor_role=current_user["role"],
-            action="RESUME_MEMBERSHIP",
-            target_type="Member",
-            target_id=str(member_id),
-            details=f"Resumed membership {membership.plan_name} on {today}. Extended expiry by {paused_days} days to {membership.expiry_date}.",
-        )
+     db.add(
+    AuditLog(
+        username=current_user["username"],
+        action="RESUME_MEMBERSHIP",
+        entity_type="Member",
+        entity_id=str(member_id),
+        details=f"Resumed_membership {membership.plan_name} on {today}. Reason: {reason}",
     )
+)
     db.commit()
     return {
         "message": "Membership resumed",
