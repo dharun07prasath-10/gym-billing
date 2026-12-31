@@ -31,7 +31,6 @@ logger = logging.getLogger("battle_fitness")
 def init_permanent_admins_and_defaults():
     """Initializes tables, permanent admins, default plans, and invoice sequence safely."""
     Base.metadata.create_all(bind=engine)
-    
     db = SessionLocal()
 
     # Safely migrate existing members table
