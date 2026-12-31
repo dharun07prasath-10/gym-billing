@@ -54,6 +54,33 @@ def init_permanent_admins_and_defaults():
         """))
 
     logger.info("Members database migrations checked successfully")
+    
+    # Safely migrate existing memberships table
+    with engine.begin() as conn:
+        conn.execute(text("""
+            ALTER TABLE memberships
+            ADD COLUMN IF NOT EXISTS paused_at DATE
+        """))
+
+        conn.execute(text("""
+            ALTER TABLE memberships
+            ADD COLUMN IF NOT EXISTS pause_reason TEXT
+        """))
+
+        conn.execute(text("""
+            ALTER TABLE memberships
+            ADD COLUMN IF NOT EXISTS resumed_at DATE
+        """))
+
+        conn.execute(text("""
+            ALTER TABLE memberships
+            ADD COLUMN IF NOT EXISTS total_paused_days
+            INTEGER NOT NULL DEFAULT 0
+        """))
+
+    logger.info("Membership database migrations checked successfully")
+
+    
 
     try:
         # 1. Gym Owner: ManiMaran
