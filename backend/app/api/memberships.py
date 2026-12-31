@@ -378,8 +378,6 @@ def get_membership_change_history(
         }
         for r in rows
     ]
-
-
 @router.post("/{member_id}/pause")
 def pause_membership(
     member_id: int,
@@ -388,37 +386,50 @@ def pause_membership(
     current_user=Depends(require_permission("manage_memberships")),
 ):
     reason = (payload.get("reason") or "").strip()
+
     if not reason:
-        raise HTTPException(status_code=400, detail="Pause reason is required")
+        raise HTTPException(
+            status_code=400,
+            detail="Pause reason is required"
+        )
 
     membership = (
         db.query(Membership)
-        .filter(Membership.member_id == member_id, Membership.status == "Active")
+        .filter(
+            Membership.member_id == member_id,
+            Membership.status == "Active"
+        )
         .order_by(Membership.id.desc())
         .first()
     )
+
     if not membership:
-        raise HTTPException(status_code=404, detail="No active membership found to pause")
+        raise HTTPException(
+            status_code=404,
+            detail="No active membership found to pause"
+        )
 
     today = date.today()
+
     membership.status = "PAUSED"
     membership.paused_at = today
     membership.pause_reason = reason
-    
-    db.add(
-        AuditLog(
-            username=current_user["username"],
-            action="PAUSE_MEMBERSHIP",
-            entity_type="Member",
-            entity_id=str(member_id),
-           details=f"Paused membership {membership.plan_name} on {today}. Reason: {reason}",
-        )
-    )
-        
-  db.commit()
-   
-return {"message": "Membership paused", "status": "PAUSED", "paused_at": today.isoformat()}
 
+    db.add(AuditLog(
+        username=current_user["username"],
+        action="PAUSE_MEMBERSHIP",
+        entity_type="Member",
+        entity_id=str(member_id),
+        details=f"Paused membership {membership.plan_name} on {today}. Reason: {reason}",
+    ))
+
+    db.commit()
+
+    return {
+        "message": "Membership paused",
+        "status": "PAUSED",
+        "paused_at": today.isoformat()
+    }
 
 @router.post("/{member_id}/resume")
 def resume_membership(
