@@ -330,16 +330,15 @@ def execute_membership_pack_change(
 
     db.add(
         AuditLog(
-            actor_username=actor,
-            actor_role=current_user["role"],
-            action="CHANGE_MEMBERSHIP_PACK",
-            target_type="Member",
-            target_id=str(member.id),
-            details=f"Changed {member.member_id} from {calc['prev_plan_name']} to {new_plan.name}. Adjustment invoice: {adjustment_inv_num or 'None'}",
-        )
+    username=actor,
+    action="CHANGE_MEMBERSHIP_PACK",
+    entity_type="Member",
+    entity_id=str(member.id),
+       )
     )
-
+    
     db.commit()
+    
     return {
         "message": f"Membership pack changed to {new_plan.name}",
         "adjustment_invoice_number": adjustment_inv_num,
@@ -417,7 +416,8 @@ def pause_membership(
     )
         
   db.commit()
-    return {"message": "Membership paused", "status": "PAUSED", "paused_at": today.isoformat()}
+   
+return {"message": "Membership paused", "status": "PAUSED", "paused_at": today.isoformat()}
 
 
 @router.post("/{member_id}/resume")
@@ -428,30 +428,39 @@ def resume_membership(
 ):
     membership = (
         db.query(Membership)
-        .filter(Membership.member_id == member_id, Membership.status == "PAUSED")
+        .filter(
+            Membership.member_id == member_id,
+            Membership.status == "PAUSED"
+        )
         .order_by(Membership.id.desc())
         .first()
     )
+
     if not membership:
         raise HTTPException(status_code=404, detail="No paused membership found to resume")
 
     today = date.today()
-    paused_days = max(0, (today - membership.paused_at).days) if membership.paused_at else 0
-    membership.expiry_date = membership.expiry_date + timedelta(days=paused_days)
+
+    paused_days = (
+        max(0, (today - membership.paused_at).days)
+        if membership.paused_at else 0
+    )
+
+    membership.expiry_date += timedelta(days=paused_days)
     membership.total_paused_days = (membership.total_paused_days or 0) + paused_days
     membership.resumed_at = today
     membership.status = "Active"
-  
-    db.add(
-       AuditLog(
-           username=current_user["username"],
-           action="RESUME_MEMBERSHIP",
-           entity_type="Member",
-           entity_id=str(member_id),
-           details=f"Resumed_membership {membership.plan_name} on {today}. Reason: {reason}",
-      )
-    )
+
+    db.add(AuditLog(
+        username=current_user["username"],
+        action="RESUME_MEMBERSHIP",
+        entity_type="Member",
+        entity_id=str(member_id),
+        details=f"Resumed membership {membership.plan_name} on {today}. Extended by {paused_days} days.",
+    ))
+
     db.commit()
+
     return {
         "message": "Membership resumed",
         "status": "Active",
