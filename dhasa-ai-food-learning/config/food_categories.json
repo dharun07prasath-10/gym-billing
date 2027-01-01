@@ -1,0 +1,60 @@
+{
+  "dataset_version": "1.0.0",
+  "regions": {
+    "tamil_nadu": [
+      "chicken_biryani_tamil",
+      "mutton_biryani_tamil",
+      "veg_biryani",
+      "plain_dosa",
+      "masala_dosa",
+      "ghee_roast_dosa",
+      "onion_uttapam",
+      "idli_sambar",
+      "pongal_ven",
+      "chettinad_chicken_curry",
+      "parotta_salna",
+      "curd_rice",
+      "lemon_rice",
+      "tamarind_rice"
+    ],
+    "kerala": [
+      "appam_stew",
+      "puttu_kadala",
+      "kerala_parotta_beef",
+      "malabar_chicken_biryani",
+      "fish_moilee",
+      "avial"
+    ],
+    "andhra": [
+      "hyderabadi_chicken_biryani",
+      "hyderabadi_mutton_biryani",
+      "gongura_mutton",
+      "pesarattu_dosa",
+      "andhra_chicken_curry"
+    ],
+    "karnataka": [
+      "bisi_bele_bath",
+      "mysore_masala_dosa",
+      "neer_dosa",
+      "ragi_mudde",
+      "mangalore_fish_curry"
+    ],
+    "north_indian": [
+      "butter_chicken",
+      "paneer_butter_masala",
+      "dal_makhani",
+      "chole_bhature",
+      "rajma_chawal",
+      "jeera_rice",
+      "naan_garlic"
+    ],
+    "international": [
+      "margherita_pizza",
+      "pasta_alfredo",
+      "grilled_chicken_salad",
+      "fried_rice",
+      "sushi_roll",
+      "burger_classic"
+    ]
+  }
+}

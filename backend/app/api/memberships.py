@@ -478,3 +478,98 @@ def resume_membership(
         "paused_days": paused_days,
         "new_expiry_date": membership.expiry_date.isoformat(),
     }
+
+
+@router.post("/send-expiry-reminders")
+def send_two_day_expiry_reminders(
+    db: Session = Depends(get_db),
+    current_user=Depends(require_admin),
+):
+    import os
+    import requests
+    from backend.app.models.models import WhatsAppLog, AppSetting
+
+    target_date = date.today() + timedelta(days=2)
+    expiring = (
+        db.query(Membership)
+        .filter(Membership.status == "Active", Membership.expiry_date == target_date)
+        .all()
+    )
+
+    wa_token = os.getenv("WHATSAPP_API_TOKEN", "").strip()
+    wa_phone_id = os.getenv("WHATSAPP_PHONE_NUMBER_ID", "").strip()
+    sender_setting = db.query(AppSetting).filter(AppSetting.setting_key == "notification_sender_number").first()
+    sender_number = sender_setting.setting_value if sender_setting else ""
+
+    sent_count = 0
+    skipped_count = 0
+    failed_count = 0
+
+    for ms in expiring:
+        member = db.query(Member).filter(Member.id == ms.member_id, Member.is_archived == False).first()
+        if not member:
+            continue
+
+        marker = f"EXPIRY_2DAY:{ms.id}:{ms.expiry_date.isoformat()}"
+        already_sent = (
+            db.query(WhatsAppLog)
+            .filter(WhatsAppLog.recipient_phone == member.mobile_number, WhatsAppLog.message_text.contains(marker), WhatsAppLog.provider_status == "SENT")
+            .first()
+        )
+        if already_sent:
+            skipped_count += 1
+            continue
+
+        msg_text = (
+            f"Hello {member.full_name}, your BATTLE FITNESS membership will expire in 2 days "
+            f"({ms.expiry_date.isoformat()}). Please renew your membership to continue your fitness journey. [{marker}]"
+        )
+
+        if not wa_token or not wa_phone_id:
+            db.add(WhatsAppLog(
+                recipient_phone=member.mobile_number,
+                message_text=msg_text,
+                provider_status="NOT_CONFIGURED",
+                provider_response=f"WhatsApp Business Cloud API credentials missing. Sender: {sender_number or 'Unset'}",
+            ))
+            failed_count += 1
+            continue
+
+        try:
+            phone = member.whatsapp_number or member.mobile_number
+            if len(phone) == 10:
+                phone = "91" + phone
+            resp = requests.post(
+                f"https://graph.facebook.com/v19.0/{wa_phone_id}/messages",
+                headers={"Authorization": f"Bearer {wa_token}", "Content-Type": "application/json"},
+                json={"messaging_product": "whatsapp", "to": phone, "type": "text", "text": {"body": msg_text}},
+                timeout=10,
+            )
+            status_str = "SENT" if resp.status_code in (200, 201) else "FAILED"
+            if status_str == "SENT":
+                sent_count += 1
+            else:
+                failed_count += 1
+            db.add(WhatsAppLog(
+                recipient_phone=member.mobile_number,
+                message_text=msg_text,
+                provider_status=status_str,
+                provider_response=resp.text[:500],
+            ))
+        except Exception as exc:
+            failed_count += 1
+            db.add(WhatsAppLog(
+                recipient_phone=member.mobile_number,
+                message_text=msg_text,
+                provider_status="FAILED",
+                provider_response=str(exc)[:500],
+            ))
+
+    db.commit()
+    return {
+        "target_expiry_date": target_date.isoformat(),
+        "sent": sent_count,
+        "skipped_duplicates": skipped_count,
+        "failed_or_unconfigured": failed_count,
+        "provider_configured": bool(wa_token and wa_phone_id),
+    }

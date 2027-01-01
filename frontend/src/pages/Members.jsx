@@ -480,8 +480,14 @@ export const Members = () => {
                         <p className="text-[11px] text-gray-400">From {m.start_date} to {m.expiry_date}</p>
                       </div>
                       <div className="text-right">
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${m.is_expired ? 'bg-red-950 text-red-400' : 'bg-green-950 text-green-400'}`}>
-                          {m.status}
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                          m.status === 'PAUSED'
+                            ? 'bg-yellow-950 text-yellow-400 border border-yellow-800'
+                            : m.is_expired || m.status === 'Expired'
+                            ? 'bg-red-950 text-red-400 border border-red-800'
+                            : 'bg-green-950 text-green-400 border border-green-800'
+                        }`}>
+                          {m.status === 'PAUSED' ? '🟡 Paused' : (m.is_expired || m.status === 'Expired') ? '🔴 Inactive / Expired' : '🟢 Active'}
                         </span>
                         <p className="text-[11px] text-gray-400 mt-0.5">₹{m.final_amount}</p>
                       </div>

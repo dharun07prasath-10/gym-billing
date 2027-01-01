@@ -23,6 +23,7 @@ export const Dashboard = () => {
   const [loading, setLoading] = useState(true);
   const [period, setPeriod] = useState('all_time');
   const [error, setError] = useState('');
+  const [expiryModal, setExpiryModal] = useState(null);
 
   const fetchStats = async (selectedPeriod = period) => {
     try {
@@ -142,6 +143,75 @@ export const Dashboard = () => {
           <p className="text-[11px] text-red-400 font-medium mt-1">Membership ended</p>
         </div>
       </div>
+
+      {/* Card 5 & Card 6 — Membership Expiry Breakdown */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <button
+          type="button"
+          onClick={() =>
+            setExpiryModal({
+              title: 'Recently Expired Memberships (1–3 Months)',
+              members: stats?.recently_expired_members || [],
+            })
+          }
+          className="text-left bg-[#121212] border border-yellow-600/30 hover:border-yellow-500/60 rounded-2xl p-5 transition"
+        >
+          <div className="flex items-center justify-between text-yellow-400 mb-2">
+            <span className="text-xs font-semibold uppercase tracking-wider">Recently Expired (1–3 Months)</span>
+            <Clock size={18} />
+          </div>
+          <p className="text-2xl sm:text-3xl font-black text-white">{m.recently_expired_1_to_3_months ?? 0}</p>
+          <p className="text-[11px] text-gray-400 mt-1">Click to view members expired 30–90 days ago</p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() =>
+            setExpiryModal({
+              title: 'Long-Time Expired Memberships (> 3 Months)',
+              members: stats?.long_time_expired_members || [],
+            })
+          }
+          className="text-left bg-[#121212] border border-red-600/30 hover:border-red-500/60 rounded-2xl p-5 transition"
+        >
+          <div className="flex items-center justify-between text-red-400 mb-2">
+            <span className="text-xs font-semibold uppercase tracking-wider">Long-Time Expired (&gt; 3 Months)</span>
+            <AlertTriangle size={18} />
+          </div>
+          <p className="text-2xl sm:text-3xl font-black text-white">{m.long_time_expired_over_3_months ?? 0}</p>
+          <p className="text-[11px] text-gray-400 mt-1">Click to view members expired over 90 days ago</p>
+        </button>
+      </div>
+
+      {/* Expiry Modal */}
+      {expiryModal && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#141414] border border-[#2e2e2e] rounded-2xl max-w-2xl w-full p-6 shadow-2xl max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[#262626] mb-4">
+              <h3 className="text-base font-bold text-white">{expiryModal.title}</h3>
+              <button onClick={() => setExpiryModal(null)} className="text-gray-400 hover:text-white text-sm">✕</button>
+            </div>
+            {expiryModal.members.length === 0 ? (
+              <p className="text-xs text-gray-500 py-6 text-center">No members in this expiry category.</p>
+            ) : (
+              <div className="space-y-2">
+                {expiryModal.members.map((mem) => (
+                  <div key={mem.id} className="p-3 rounded-xl bg-[#1c1c1c] border border-[#292929] flex items-center justify-between text-xs">
+                    <div>
+                      <p className="font-bold text-white">{mem.full_name} <span className="text-red-400 font-mono">({mem.member_id})</span></p>
+                      <p className="text-gray-400">{mem.mobile_number} • {mem.plan_name}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-red-400 font-bold">Expired {mem.days_expired} days ago</p>
+                      <p className="text-gray-500">Expiry: {mem.expiry_date}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Financial Metrics Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

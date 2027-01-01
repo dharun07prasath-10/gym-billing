@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { api, getApiUrl } from '../services/api';
 import { useBranding } from '../contexts/BrandingContext';
 import { BattleLogo } from '../components/BattleLogo';
@@ -20,6 +20,20 @@ export const Settings = () => {
   const [logoSize, setLogoSize] = useState(branding?.logo?.size || 48);
   const [logoUrlInput, setLogoUrlInput] = useState(branding?.logo?.url || '');
   const [logoLoading, setLogoLoading] = useState(false);
+
+  // Notification Number Settings
+  const [notificationNumber, setNotificationNumber] = useState('');
+  const [providerConfigured, setProviderConfigured] = useState(false);
+  const [notifLoading, setNotifLoading] = useState(false);
+
+  useEffect(() => {
+    api.get('/api/settings/notification-number')
+      .then((res) => {
+        setNotificationNumber(res.notification_number || '');
+        setProviderConfigured(Boolean(res.provider_configured));
+      })
+      .catch(() => {});
+  }, []);
 
   // Website background
   const [webBgFile, setWebBgFile] = useState(null);
@@ -417,6 +431,58 @@ export const Settings = () => {
               className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-lg shadow-red-900/30 disabled:opacity-50"
             >
               {billLoading ? 'Saving...' : 'Save Billing Background'}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {/* Notification Number Settings */}
+      <div className="bg-[#121212] border border-[#222222] rounded-2xl p-6 shadow-xl space-y-4">
+        <div className="flex items-center justify-between pb-3 border-b border-[#262626]">
+          <div>
+            <h2 className="text-base font-bold text-white">Notification Number Settings</h2>
+            <p className="text-xs text-gray-400">Configure sender/contact number for 2-day membership expiry reminders</p>
+          </div>
+          <span className={`px-2.5 py-1 rounded text-[11px] font-bold ${providerConfigured ? 'bg-green-950 text-green-400 border border-green-800' : 'bg-yellow-950 text-yellow-400 border border-yellow-800'}`}>
+            {providerConfigured ? 'WhatsApp Cloud API Configured' : 'API Credentials Not Configured'}
+          </span>
+        </div>
+
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            try {
+              setNotifLoading(true);
+              setError('');
+              setSuccess('');
+              await api.put('/api/settings/notification-number', { notification_number: notificationNumber });
+              setSuccess('Notification number saved!');
+            } catch (err) {
+              setError(err.message || 'Failed to save notification number');
+            } finally {
+              setNotifLoading(false);
+            }
+          }}
+          className="space-y-4"
+        >
+          <div>
+            <label className="block text-xs font-semibold text-gray-300 mb-1">Notification Sender / Contact Number</label>
+            <input
+              type="text"
+              required
+              value={notificationNumber}
+              onChange={(e) => setNotificationNumber(e.target.value)}
+              placeholder="+91 9876543210"
+              className="w-full bg-[#1c1c1c] border border-[#333333] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-red-500"
+            />
+          </div>
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={notifLoading}
+              className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-lg shadow-red-900/30 disabled:opacity-50"
+            >
+              {notifLoading ? 'Saving...' : 'Save Notification Number'}
             </button>
           </div>
         </form>

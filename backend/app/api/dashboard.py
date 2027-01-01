@@ -103,6 +103,34 @@ def get_dashboard_stats(
             "payment_date": p.payment_date.strftime("%Y-%m-%d")
         })
 
+    # 12. Card 5 (Expired 1-3 months: 30-90 days) & Card 6 (Expired > 3 months: > 90 days)
+    recently_expired_list = []
+    long_time_expired_list = []
+    non_archived_members = db.query(Member).filter(Member.is_archived == False).all()
+    for mem in non_archived_members:
+        latest_ms = (
+            db.query(Membership)
+            .filter(Membership.member_id == mem.id)
+            .order_by(Membership.id.desc())
+            .first()
+        )
+        if not latest_ms or latest_ms.status == "PAUSED" or latest_ms.expiry_date >= today:
+            continue
+        days_expired = (today - latest_ms.expiry_date).days
+        item = {
+            "id": mem.id,
+            "member_id": mem.member_id,
+            "full_name": mem.full_name,
+            "mobile_number": mem.mobile_number,
+            "plan_name": latest_ms.plan_name,
+            "expiry_date": latest_ms.expiry_date.strftime("%Y-%m-%d"),
+            "days_expired": days_expired,
+        }
+        if 30 <= days_expired <= 90:
+            recently_expired_list.append(item)
+        elif days_expired > 90:
+            long_time_expired_list.append(item)
+
     return {
         "period": period,
         "metrics": {
@@ -111,6 +139,8 @@ def get_dashboard_stats(
             "active_memberships": active_memberships,
             "expired_memberships": expired_memberships,
             "expiring_soon": expiring_soon,
+            "recently_expired_1_to_3_months": len(recently_expired_list),
+            "long_time_expired_over_3_months": len(long_time_expired_list),
             "total_invoices": total_invoices,
             "total_amount_billed": round(total_amount_billed, 2),
             "total_payments_received": round(total_payments_received, 2),
@@ -118,6 +148,8 @@ def get_dashboard_stats(
             "period_billed": round(period_billed, 2),
             "period_received": round(period_received, 2)
         },
+        "recently_expired_members": recently_expired_list,
+        "long_time_expired_members": long_time_expired_list,
         "recent_registrations": recent_members_list,
         "recent_payments": recent_payments_list
     }

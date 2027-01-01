@@ -246,3 +246,41 @@ def remove_background(target_screen: str, db: Session = Depends(get_db), current
 
     return {"message": f"{target.capitalize()} background image removed."}
 
+
+
+@router.get("/notification-number")
+def get_notification_number(
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    setting = db.query(AppSetting).filter(AppSetting.setting_key == "notification_sender_number").first()
+    configured_api = bool(os.getenv("WHATSAPP_API_TOKEN") and os.getenv("WHATSAPP_PHONE_NUMBER_ID"))
+    return {
+        "notification_number": setting.setting_value if setting else "",
+        "provider_configured": configured_api,
+    }
+
+
+@router.put("/notification-number")
+def update_notification_number(
+    payload: dict,
+    db: Session = Depends(get_db),
+    current_user=Depends(require_admin),
+):
+    number = (payload.get("notification_number") or "").strip()
+    if not number:
+        raise HTTPException(status_code=400, detail="Notification number is required")
+
+    setting = db.query(AppSetting).filter(AppSetting.setting_key == "notification_sender_number").first()
+    if setting:
+        setting.setting_value = number
+        setting.updated_by = current_user["username"]
+    else:
+        setting = AppSetting(
+            setting_key="notification_sender_number",
+            setting_value=number,
+            updated_by=current_user["username"],
+        )
+        db.add(setting)
+    db.commit()
+    return {"message": "Notification number updated", "notification_number": number}
