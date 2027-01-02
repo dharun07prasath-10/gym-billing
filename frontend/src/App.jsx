@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { BrandingProvider } from './contexts/BrandingContext';
+import { SplashScreen } from './components/SplashScreen';
 import { AppLayout } from './layouts/AppLayout';
 import { PublicPortal } from './pages/PublicPortal';
 import { Login } from './pages/Login';
@@ -35,9 +36,12 @@ const ProtectedRoute = ({ children, requiredAdmin = false }) => {
 };
 
 export const App = () => {
+  const [showSplash, setShowSplash] = useState(true);
+
   return (
     <AuthProvider>
       <BrandingProvider>
+        {showSplash && <SplashScreen onFinish={() => setShowSplash(false)} />}
         <BrowserRouter>
           <Routes>
             {/* Public Landing */}

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">BATTLE FITNESS</string>
+    <string name="title_activity_main">BATTLE FITNESS</string>
+    <string name="package_name">com.battlefitness.gym</string>
+    <string name="custom_url_scheme">com.battlefitness.gym</string>
+</resources>

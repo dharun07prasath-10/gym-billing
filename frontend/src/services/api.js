@@ -1,4 +1,4 @@
-const RAW_API_BASE = import.meta.env.VITE_API_BASE_URL || '';
+const RAW_API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://gym-billing-1.onrender.com';
 const API_BASE = RAW_API_BASE.trim().replace(/\/+$/, '');
 
 export const getApiUrl = (endpoint) => {

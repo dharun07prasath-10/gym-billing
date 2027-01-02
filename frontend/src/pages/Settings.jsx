@@ -487,6 +487,22 @@ export const Settings = () => {
           </div>
         </form>
       </div>
+
+      {/* About Section */}
+      <div className="bg-[#121212] border border-[#222222] rounded-2xl p-6 shadow-xl space-y-3">
+        <h2 className="text-base font-bold text-white pb-3 border-b border-[#262626]">About</h2>
+        <div className="space-y-2 text-xs">
+          <p className="text-base font-black text-white">
+            BATTLE <span className="text-red-600">FITNESS</span>
+          </p>
+          <p className="text-gray-400">AI-Powered Gym Management System</p>
+          <div className="pt-2 space-y-1 text-gray-300">
+            <p><span className="font-bold text-white">Created by:</span> Dharunprasath S</p>
+            <p><span className="font-bold text-white">Owned by:</span> Manimaran</p>
+            <p><span className="font-bold text-white">Brand:</span> SD Provides</p>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
